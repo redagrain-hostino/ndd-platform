@@ -1,0 +1,663 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import EmailSignature from '../../components/common/EmailSignature.astro';
+import { mockTickets, mockVerifications } from '../../data/mockData';
+import { timeAgo } from '../../lib/dateUtils';
+import { OFFICIAL_EMAIL_SIGNATURE, appendSignature } from '../../lib/emailSignature';
+import type { Ticket } from '../../types';
+import { 
+  ArrowLeft, 
+  LifeBuoy, 
+  Mail, 
+  Send, 
+  Paperclip, 
+  CheckCircle2, 
+  Clock, 
+  User, 
+  Globe, 
+  Building, 
+  ExternalLink, 
+  ShieldCheck, 
+  Eye, 
+  MessageSquare,
+  AlertCircle,
+  FileText,
+  RotateCcw,
+  Sparkles,
+  FileSpreadsheet
+} from '@lucide/astro';
+
+export function getStaticPaths() {
+  return mockTickets.map((item) => ({
+    params: { id: item.id },
+    props: { ticket: item }
+  }));
+}
+
+interface Props {
+  ticket: Ticket;
+}
+
+const { ticket } = Astro.props;
+const isOpen = ticket.status === 'open';
+
+// Find matching verification if domain matches
+const matchingVerif = mockVerifications.find(v => v.domainName === ticket.domainName);
+---
+
+<AppLayout 
+  title={`Ticket ${ticket.ticketNumber}`} 
+  subtitle="Email conversation thread with domain registrant"
+  currentPath="/tickets"
+>
+  <div class="space-y-6 max-w-6xl mx-auto">
+    
+    <!-- Top Breadcrumb & Status Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <a 
+        href="/tickets" 
+        class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#203F5B] dark:hover:text-white transition-colors"
+      >
+        <ArrowLeft class="h-4 w-4" />
+        <span>Back to Tickets Inbox</span>
+      </a>
+
+      <div class="flex items-center gap-2.5">
+        <!-- Status Toggle Button -->
+        <button
+          type="button"
+          id="detail-toggle-status-btn"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition-colors cursor-pointer shadow-xs"
+        >
+          <CheckCircle2 class="h-3.5 w-3.5 text-slate-500" />
+          <span id="detail-toggle-status-text">{isOpen ? 'Mark as Closed' : 'Reopen Ticket'}</span>
+        </button>
+
+        {matchingVerif && (
+          <a
+            href={`/verifications/${matchingVerif.id}`}
+            class="inline-flex items-center gap-1.5 rounded-xl bg-[#203F5B] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#00BD78] hover:text-[#203F5B] transition-all shadow-xs"
+          >
+            <Eye class="h-3.5 w-3.5" />
+            <span>Open Domain Review</span>
+          </a>
+        )}
+      </div>
+    </div>
+
+    <!-- Main 2-Column Thread View: Conversation & Reply (8 cols) + Info Sidebar (4 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left: Ticket Header & Message Stream & Composer -->
+      <div class="lg:col-span-8 space-y-6">
+        
+        <!-- Thread Main Card -->
+        <div class="rounded-3xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+          
+          <!-- Card Header -->
+          <div class="border-b border-slate-100 p-6 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="font-mono text-sm font-black text-[#203F5B] dark:text-[#00BD78]">
+                  {ticket.ticketNumber}
+                </span>
+
+                <span 
+                  id="detail-status-pill"
+                  class={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider ${
+                    isOpen 
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300' 
+                      : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {isOpen ? (
+                    <>
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                      <span>OPEN</span>
+                    </>
+                  ) : (
+                    <span>CLOSED</span>
+                  )}
+                </span>
+              </div>
+
+              <span class="text-xs text-slate-400 font-medium">
+                Created {ticket.createdAt} &bull; Last updated {ticket.updatedAt}
+              </span>
+            </div>
+
+            <h1 class="text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+              {ticket.subject}
+            </h1>
+
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 pt-1">
+              <span>Client: <strong class="text-slate-800 dark:text-slate-200">{ticket.clientName}</strong> &lt;{ticket.clientEmail}&gt;</span>
+              <span>CC: <strong class="font-mono text-slate-700 dark:text-slate-300">y.berrada@hostino.com</strong></span>
+              {ticket.domainName && (
+                <span>Domain: <strong class="font-mono text-[#203F5B] dark:text-[#00BD78]">{ticket.domainName}</strong></span>
+              )}
+            </div>
+          </div>
+
+          <!-- Message Stream -->
+          <div class="p-6 space-y-4 max-h-[500px] overflow-y-auto" id="thread-stream">
+            
+            <!-- Message 1: Initial Outbound Notification from Hostino Compliance -->
+            <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200/80 dark:bg-slate-800/50 dark:border-slate-800 space-y-2">
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-[#203F5B] text-[#00BD78]">
+                    <ShieldCheck class="h-3.5 w-3.5" />
+                  </div>
+                  <span class="font-bold text-[#203F5B] dark:text-[#00BD78]">Reda GRAIN &bull; Account Manager</span>
+                  <span class="rounded bg-slate-200/70 px-1.5 py-0.2 text-[9px] font-mono font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">OUTBOUND EMAIL</span>
+                  <span class="text-[10px] text-slate-400 font-mono hidden sm:inline">CC: y.berrada@hostino.com</span>
+                </div>
+                <span>{ticket.createdAt}</span>
+              </div>
+
+              <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-sans pl-8 space-y-3">
+                <p>Bonjour,</p>
+
+                <p>
+                  Le nom de domaine <strong class="font-mono text-slate-900 dark:text-white">{ticket.domainName || 'xxxx.ma'}</strong> est enregistré au nom d’une personne physique ({ticket.clientName}).
+                  <br />
+                  Par conséquent, merci de fournir une copie de la CIN du titulaire, et non le RC de la société.
+                </p>
+
+                <p>Cordialement,</p>
+
+                <EmailSignature />
+              </div>
+            </div>
+
+            <!-- Message 2: Inbound Email Reply from Registrant -->
+            <div class="rounded-2xl bg-sky-50/70 p-4 border border-sky-100 dark:bg-sky-950/20 dark:border-sky-900/40 space-y-2.5">
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                  <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-sky-600 text-white">
+                    <User class="h-3.5 w-3.5" />
+                  </div>
+                  <span class="font-bold text-sky-950 dark:text-sky-200">{ticket.clientName} (Registrant)</span>
+                  <span class="rounded bg-sky-100 px-1.5 py-0.2 text-[9px] font-mono font-bold text-sky-800 dark:bg-sky-900/60 dark:text-sky-300">INBOUND EMAIL REPLY</span>
+                </div>
+                <span>Hier, 16:42</span>
+              </div>
+
+              <div class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed pl-8 space-y-2.5">
+                <p>Bonjour M. Grain,</p>
+                <p>Voici le document numérisé comme demandé pour le dossier de notre nom de domaine. Pouvez-vous me confirmer sa validité auprès de l'ANRT ?</p>
+                <p class="text-slate-500 italic text-[11px]">Bien cordialement,<br />{ticket.clientName}</p>
+
+                <!-- Attached Document Card in email reply -->
+                <div class="mt-2.5 inline-flex items-center gap-3 rounded-xl border border-sky-200 bg-white p-2.5 shadow-2xs dark:border-sky-800 dark:bg-slate-900">
+                  <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+                    <FileSpreadsheet class="h-4 w-4" />
+                  </div>
+                  <div class="text-left pr-2">
+                    <p class="text-xs font-bold text-slate-900 dark:text-white">CIN_Recto_Verso_Signed.pdf</p>
+                    <p class="text-[10px] text-slate-400">1.4 MB • Document PDF joint</p>
+                  </div>
+                  <a 
+                    href="#" 
+                    class="rounded-lg bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-100 dark:bg-sky-900/60 dark:text-sky-300"
+                  >
+                    Download
+                  </a>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Bottom Reply Composer Workspace -->
+          <div class="border-t border-slate-100 p-5 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/80 space-y-3">
+            
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <Mail class="h-3.5 w-3.5 text-[#00BD78]" />
+                <span>Reply to {ticket.clientName} &lt;{ticket.clientEmail}&gt;</span>
+                <span class="text-[10px] text-slate-400 font-mono pl-2">CC: y.berrada@hostino.com</span>
+              </span>
+
+              <span class="text-[10px] text-slate-400 font-mono">
+                OUTBOUND VIA HOSTINO SMTP
+              </span>
+            </div>
+
+            <!-- Canned Quick Snippets (The 5 Platform Templates) -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                class="quick-reply-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:border-[#00BD78] hover:text-[#00BD78] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition-colors cursor-pointer"
+                data-snippet={`Bonjour,\n\nLe nom de domaine ${ticket.domainName || 'xxxx.ma'} est enregistré au nom d’une personne physique (${ticket.clientName}).\nPar conséquent, merci de fournir une copie de la CIN du titulaire, et non le RC de la société.\n\nCordialement,`}
+              >
+                + 1. CIN (Non RC)
+              </button>
+
+              <button
+                type="button"
+                class="quick-reply-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:border-[#00BD78] hover:text-[#00BD78] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition-colors cursor-pointer"
+                data-snippet={`Bonjour,\n\nLe nom de domaine ${ticket.domainName || 'xxxx.ma'} est enregistré au nom de la société ${ticket.clientName}. Dans ce cas, merci de nous transmettre le registre de commerce (RC) correspondant à l’entreprise.\n\nCordialement,`}
+              >
+                + 2. RC Société
+              </button>
+
+              <button
+                type="button"
+                class="quick-reply-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:border-[#00BD78] hover:text-[#00BD78] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition-colors cursor-pointer"
+                data-snippet={`Bonjour,\n\nLe document fourni ne correspond pas au titulaire actuel du nom de domaine (${ticket.clientName}). Merci de nous transmettre un justificatif au nom exact du titulaire enregistré afin de pouvoir poursuivre le traitement.\n\nCordialement,`}
+              >
+                + 3. Discordance
+              </button>
+
+              <button
+                type="button"
+                class="quick-reply-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:border-[#00BD78] hover:text-[#00BD78] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition-colors cursor-pointer"
+                data-snippet={`Bonjour,\n\nVeuillez fournir une pièce d'identité valide (recto et verso) au nom du titulaire du compte enregistré (${ticket.clientName}).\n\nCordialement,`}
+              >
+                + 4. CIN Recto/Verso
+              </button>
+
+              <button
+                type="button"
+                class="quick-reply-btn rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:border-[#00BD78] hover:text-[#00BD78] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition-colors cursor-pointer"
+                data-snippet={`Bonjour,\n\nLe nom de domaine ${ticket.domainName || 'xxxx.ma'} est enregistré au nom d’une société.\n\nPar conséquent, merci de fournir une copie du Registre de Commerce (RC) de la société, et non un certificat négatif.\n\nCordialement,`}
+              >
+                + 5. RC (Non Certif.)
+              </button>
+            </div>
+
+            <div class="relative space-y-2">
+              <textarea
+                id="ticket-reply-textarea"
+                rows="4"
+                placeholder={`Type email reply to ${ticket.clientName}...`}
+                class="w-full rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-900 leading-relaxed placeholder:text-slate-400 focus:border-[#00BD78] focus:outline-none focus:ring-2 focus:ring-[#00BD78]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              ></textarea>
+
+              <input 
+                type="file" 
+                id="reply-file-input" 
+                multiple 
+                class="hidden" 
+                accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xlsx" 
+              />
+
+              <!-- Attached Staged Files for Reply -->
+              <div id="reply-attached-container" class="flex flex-wrap items-center gap-2 empty:hidden pt-1"></div>
+
+              <div class="flex items-center justify-between pt-1">
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    id="reply-attach-btn"
+                    class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#00BD78] dark:text-slate-300 dark:hover:text-[#00BD78] cursor-pointer transition-colors"
+                  >
+                    <Paperclip class="h-4 w-4" />
+                    <span>Attach Document</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="reply-attach-guide-btn"
+                    class="inline-flex items-center gap-1 rounded-lg border border-dashed border-emerald-300 bg-emerald-50/50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100/60 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 transition-all cursor-pointer"
+                    title="Attach standard ANRT KYC compliance guide"
+                  >
+                    <FileText class="h-3 w-3 text-[#00BD78]" />
+                    <span>+ Guide_ANRT.pdf</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  id="send-reply-action-btn"
+                  class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00BD78] px-5 py-2 text-xs font-black text-[#203F5B] hover:bg-[#00a86b] shadow-md shadow-[#00BD78]/20 transition-all cursor-pointer"
+                >
+                  <Send class="h-3.5 w-3.5" />
+                  <span>Send Email Response</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Right: Registrant & Domain Sidebar (4 cols) -->
+      <div class="lg:col-span-4 space-y-5">
+        
+        <!-- Registrant Details Card -->
+        <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+              Registrant Profile
+            </h3>
+            <span class="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              WHOIS DATA
+            </span>
+          </div>
+
+          <div class="space-y-3.5 text-xs">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase">Client Name</p>
+              <p class="font-bold text-slate-900 dark:text-white mt-0.5">{ticket.clientName}</p>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase">Email Address</p>
+              <p class="font-bold text-slate-700 dark:text-slate-300 mt-0.5 truncate">{ticket.clientEmail}</p>
+            </div>
+
+            {ticket.domainName && (
+              <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Associated Domain</p>
+                <p class="font-mono font-bold text-[#203F5B] dark:text-[#00BD78] mt-0.5">{ticket.domainName}</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <!-- Quick Links Card -->
+        <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-3 text-xs">
+          <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white border-b border-slate-100 pb-2 dark:border-slate-800">
+            Actions & Review
+          </h3>
+
+          <div class="space-y-2">
+            <a
+              href={`/verifications/${matchingVerif?.id || 'VERIF-301'}`}
+              class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-[#00BD78] hover:bg-emerald-50/40 dark:border-slate-800 dark:hover:bg-slate-800/60 transition-all text-xs font-bold text-slate-800 dark:text-slate-200"
+            >
+              <div class="flex items-center gap-2">
+                <Eye class="h-4 w-4 text-[#00BD78]" />
+                <span>Inspect Document Canvas</span>
+              </div>
+              <ExternalLink class="h-3 w-3 text-slate-400" />
+            </a>
+
+            <a
+              href="/domains"
+              class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-[#203F5B] hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60 transition-all text-xs font-bold text-slate-800 dark:text-slate-200"
+            >
+              <div class="flex items-center gap-2">
+                <Globe class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
+                <span>Check Domain Registry</span>
+              </div>
+              <ExternalLink class="h-3 w-3 text-slate-400" />
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</AppLayout>
+
+<script define:vars={{ initialStatus: ticket.status, clientName: ticket.clientName, domainName: ticket.domainName }}>
+  const stream = document.getElementById('thread-stream');
+  const replyInput = document.getElementById('ticket-reply-textarea');
+  const sendReplyBtn = document.getElementById('send-reply-action-btn');
+  const quickReplyBtns = document.querySelectorAll('.quick-reply-btn');
+  const toggleStatusBtn = document.getElementById('detail-toggle-status-btn');
+  const toggleStatusText = document.getElementById('detail-toggle-status-text');
+  const statusPill = document.getElementById('detail-status-pill');
+
+  const replyFileInput = document.getElementById('reply-file-input');
+  const replyAttachBtn = document.getElementById('reply-attach-btn');
+  const replyAttachGuideBtn = document.getElementById('reply-attach-guide-btn');
+  const replyAttachedContainer = document.getElementById('reply-attached-container');
+
+  let currentStatus = initialStatus;
+  let replyStagedFiles = [];
+
+  function formatBytes(bytes, decimals = 1) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  }
+
+  function renderReplyAttachedFiles() {
+    if (!replyAttachedContainer) return;
+    replyAttachedContainer.innerHTML = '';
+
+    replyStagedFiles.forEach((file) => {
+      const chip = document.createElement('div');
+      chip.className = 'inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-xs font-medium text-emerald-950 dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-200 shadow-2xs transition-all animate-fadeIn';
+      
+      chip.innerHTML = `
+        <div class="flex items-center gap-1.5 min-w-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-[#00BD78] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+            <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+          </svg>
+          <span class="font-bold truncate max-w-[160px]" title="${file.name}">${file.name}</span>
+          <span class="text-[10px] text-emerald-700/80 dark:text-emerald-400 font-mono shrink-0">(${file.size})</span>
+          ${file.isGuide ? '<span class="rounded bg-emerald-200/60 px-1 py-0.2 text-[9px] font-bold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200 shrink-0">Guide</span>' : ''}
+        </div>
+        <button
+          type="button"
+          class="remove-reply-file-btn ml-1 rounded-full p-0.5 text-emerald-700 hover:bg-emerald-200 hover:text-emerald-950 dark:text-emerald-400 dark:hover:bg-emerald-900 dark:hover:text-emerald-100 transition-colors cursor-pointer shrink-0"
+          title="Remove attachment"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      `;
+
+      chip.querySelector('.remove-reply-file-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        replyStagedFiles = replyStagedFiles.filter(f => f.id !== file.id);
+        renderReplyAttachedFiles();
+      });
+
+      replyAttachedContainer.appendChild(chip);
+    });
+  }
+
+  replyAttachBtn?.addEventListener('click', () => {
+    replyFileInput?.click();
+  });
+
+  replyFileInput?.addEventListener('change', (e) => {
+    const input = e.target;
+    if (input && input.files && input.files.length > 0) {
+      Array.from(input.files).forEach(file => {
+        if (!replyStagedFiles.some(f => f.name === file.name)) {
+          replyStagedFiles.push({
+            id: 'file_' + Math.random().toString(36).substring(2, 9),
+            name: file.name,
+            size: formatBytes(file.size),
+            type: file.type || 'application/octet-stream'
+          });
+        }
+      });
+      renderReplyAttachedFiles();
+      input.value = '';
+    }
+  });
+
+  replyAttachGuideBtn?.addEventListener('click', () => {
+    const guideName = 'Guide_Conformite_ANRT.pdf';
+    if (!replyStagedFiles.some(f => f.name === guideName)) {
+      replyStagedFiles.push({
+        id: 'guide_' + Math.random().toString(36).substring(2, 9),
+        name: guideName,
+        size: '1.2 MB',
+        type: 'application/pdf',
+        isGuide: true
+      });
+      renderReplyAttachedFiles();
+    }
+  });
+
+  // Quick reply snippets
+  quickReplyBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const snippet = btn.getAttribute('data-snippet');
+      if (replyInput && snippet) {
+        replyInput.value = snippet;
+        replyInput.focus();
+      }
+    });
+  });
+
+  // Send Reply Function
+  sendReplyBtn?.addEventListener('click', () => {
+    let text = replyInput?.value.trim();
+    if (!text && replyStagedFiles.length === 0) return;
+    if (!stream) return;
+
+    if (!text) {
+      text = 'Veuillez trouver ci-joint les documents requis pour la régularisation de votre nom de domaine.';
+    }
+
+    // Strip plain text signature if present to avoid double signature
+    let cleanText = text.replace(/Best Regards \| Cordialement[\s\S]*$/g, '').trim();
+
+    const signatureHtml = `
+      <div class="email-signature-block font-sans select-text border-t border-slate-200/80 pt-3 mt-3 dark:border-slate-800">
+        <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-300 tracking-tight mb-1.5">
+          Best Regards | Cordialement | Cumprimentos | <span dir="rtl" class="font-medium">مع أطيب التحيات</span>
+        </p>
+        <div class="my-2.5">
+          <img src="/logo.png" alt="Hostino Maroc" class="h-9 w-auto max-w-[170px] object-contain" />
+        </div>
+        <div class="space-y-0.5 my-2">
+          <h4 class="text-sm sm:text-base font-bold text-[#0A3663] dark:text-sky-400 tracking-tight">
+            Reda GRAIN
+          </h4>
+          <p class="text-xs font-normal text-slate-400 dark:text-slate-400">
+            Account Manager
+          </p>
+        </div>
+        <div class="space-y-0.5 text-[10.5px] font-medium text-slate-600 dark:text-slate-300 mb-2">
+          <p>T100 Technopark , Morocco</p>
+          <p>T : <a href="tel:+212531031186" class="hover:underline text-slate-600 dark:text-slate-300">+212 531 031 186</a></p>
+          <p><a href="http://www.hostino.com/" target="_blank" rel="noopener noreferrer" class="text-[#0A3663] dark:text-sky-400 underline">www.hostino.com</a></p>
+          <p><a href="mailto:info@hostino.com" class="text-[#0A3663] dark:text-sky-400 underline">info@hostino.com</a></p>
+        </div>
+        <p class="text-[9.5px] leading-relaxed text-slate-400 dark:text-slate-500 max-w-xl font-normal pt-1.5 border-t border-slate-100 dark:border-slate-800/80">
+          The content of this email is confidential and intended for the recipient specified in the message only. It is strictly forbidden to share any part of this message with any third party, without a written consent of the sender. If you received this message by mistake, please reply to this message and follow with its deletion, so that we can ensure such a mistake does not occur in the future.
+        </p>
+      </div>
+    `;
+
+    // Attached files html in message
+    let attachmentsMarkup = '';
+    if (replyStagedFiles.length > 0) {
+      attachmentsMarkup = `
+        <div class="mt-3 flex flex-wrap items-center gap-2 pt-2 border-t border-emerald-200/60 dark:border-emerald-900/60">
+          ${replyStagedFiles.map(f => `
+            <div class="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-white px-2.5 py-1.5 shadow-2xs dark:border-emerald-800 dark:bg-slate-900">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-[#00BD78]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+                <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+              </svg>
+              <span class="text-xs font-bold text-slate-900 dark:text-white">${f.name}</span>
+              <span class="text-[10px] text-slate-400 font-mono">(${f.size})</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    const newMsg = document.createElement('div');
+    newMsg.className = 'rounded-2xl bg-[#00BD78]/10 p-4 border border-[#00BD78]/30 space-y-2 animate-fadeIn';
+    newMsg.innerHTML = `
+      <div class="flex items-center justify-between text-xs text-slate-500">
+        <div class="flex items-center gap-2">
+          <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-[#00BD78] text-[#203F5B] font-black text-[10px]">
+            RG
+          </div>
+          <span class="font-bold text-[#203F5B] dark:text-[#00BD78]">Reda GRAIN (Account Manager)</span>
+          <span class="rounded bg-emerald-100 px-1.5 py-0.2 text-[9px] font-mono font-bold text-emerald-800">EMAIL DISPATCHED</span>
+        </div>
+        <span>Just now</span>
+      </div>
+      <div class="text-sm text-slate-800 dark:text-slate-100 leading-relaxed font-sans pl-8">
+        <div class="whitespace-pre-line">${cleanText}</div>
+        ${attachmentsMarkup}
+        ${signatureHtml}
+      </div>
+    `;
+
+    stream.appendChild(newMsg);
+    stream.scrollTop = stream.scrollHeight;
+    if (replyInput) replyInput.value = '';
+
+    // Synchronize alert email state for domain
+    if (domainName) {
+      const STORAGE_KEY = 'ndd_platform_sync_store_v1';
+      const norm = domainName.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const all = raw ? JSON.parse(raw) : {};
+        const existing = all[norm] || {
+          status: 'Under Review',
+          sentToSRS: 'Pending',
+          sentToANRT: 'Pending',
+          sentAlertEmail: '—',
+          alertCount: 0,
+          firstAlertSent: false,
+          secondAlertSent: false,
+          lastUpdated: new Date().toISOString()
+        };
+        const newCount = (existing.alertCount || 0) + 1;
+        const isNoDocs = existing.status === 'No documents';
+        const emailText = isNoDocs ? (newCount >= 2 ? '2 Alerts Sent' : '1st Sent') : 'Sent';
+        const updated = {
+          ...existing,
+          alertCount: newCount,
+          firstAlertSent: true,
+          secondAlertSent: isNoDocs && newCount >= 2,
+          sentAlertEmail: emailText,
+          lastUpdated: new Date().toISOString()
+        };
+        all[norm] = updated;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+        window.dispatchEvent(new CustomEvent('ndd-state-synced', { detail: { domain: norm, state: updated } }));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Reset staged attachments
+    replyStagedFiles = [];
+    renderReplyAttachedFiles();
+
+    if (sendReplyBtn) {
+      sendReplyBtn.innerHTML = `<span>✓ Email Dispatched</span>`;
+      setTimeout(() => {
+        sendReplyBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg><span>Send Email Response</span>`;
+      }, 1500);
+    }
+  });
+
+  // Toggle Ticket Status
+  toggleStatusBtn?.addEventListener('click', () => {
+    currentStatus = currentStatus === 'open' ? 'closed' : 'open';
+
+    if (currentStatus === 'open') {
+      if (toggleStatusText) toggleStatusText.textContent = 'Mark as Closed';
+      if (statusPill) {
+        statusPill.className = 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300';
+        statusPill.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span><span>OPEN</span>';
+      }
+    } else {
+      if (toggleStatusText) toggleStatusText.textContent = 'Reopen Ticket';
+      if (statusPill) {
+        statusPill.className = 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400';
+        statusPill.innerHTML = '<span>CLOSED</span>';
+      }
+    }
+  });
+</script>

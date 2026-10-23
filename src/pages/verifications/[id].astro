@@ -1,0 +1,1495 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import VerificationBadge from '../../components/common/VerificationBadge.astro';
+import { mockVerifications, mockNDDRecords, mockDomains } from '../../data/mockData';
+import { timeAgo } from '../../lib/dateUtils';
+import type { DocumentVerification, UploadedDocumentFile } from '../../types';
+import { 
+  ShieldCheck, 
+  ArrowLeft, 
+  Building, 
+  User, 
+  FileText, 
+  Download, 
+  ExternalLink, 
+  Check, 
+  X, 
+  Clock, 
+  AlertTriangle, 
+  FileSpreadsheet, 
+  Server, 
+  Mail, 
+  CheckCircle2, 
+  RotateCw, 
+  ZoomIn,
+  ShieldAlert,
+  Image as ImageIcon,
+  File as FileIcon,
+  CheckCheck,
+  FileWarning,
+  Layers, 
+  Sparkles, 
+  Calendar,
+  LifeBuoy,
+  Send,
+  MessageSquare,
+  ArrowRight,
+  UserX,
+  ChevronDown
+} from '@lucide/astro';
+
+export function getStaticPaths() {
+  return mockVerifications.map((item) => ({
+    params: { id: item.id },
+    props: { verification: item }
+  }));
+}
+
+interface Props {
+  verification: DocumentVerification;
+}
+
+const { verification } = Astro.props;
+
+// Fallback documents if not defined
+const documentsList: UploadedDocumentFile[] = verification.documents || [
+  {
+    id: `${verification.id}-doc-1`,
+    name: verification.fileName,
+    type: verification.documentType,
+    label: verification.documentType === 'CIN' ? 'CIN (Identity Card)' : 'Extrait RC (Modèle J)',
+    format: verification.fileName.endsWith('.png') ? 'png' : verification.fileName.endsWith('.jpg') ? 'jpg' : 'pdf',
+    fileName: verification.fileName,
+    fileSize: verification.fileSize,
+    uploadedAt: verification.uploadedAt,
+    status: verification.status === 'approved' ? 'approved' : verification.status === 'rejected' ? 'rejected' : 'under_review',
+    documentNumber: verification.documentNumber
+  }
+];
+
+const totalDocs = documentsList.length;
+const approvedDocsCount = documentsList.filter(d => d.status === 'approved').length;
+const underReviewDocsCount = documentsList.filter(d => d.status === 'under_review').length;
+const rejectedDocsCount = documentsList.filter(d => d.status === 'rejected').length;
+
+// Find matching NDD record or Domain record if available
+const matchedNDD = mockNDDRecords.find(
+  r => r.ndd.toLowerCase() === verification.domainName.toLowerCase()
+);
+
+const matchedDomain = mockDomains.find(
+  d => d.name.toLowerCase() === verification.domainName.toLowerCase()
+);
+
+const domainRegistrationDate = matchedDomain?.registrationDate || matchedNDD?.dateAdded || '2026-09-15';
+
+const whoisRegistrantName = verification.whoisRegistrantName || matchedNDD?.clientName || verification.clientName;
+const isNameMatched = verification.nameMatchesWHOIS !== undefined 
+  ? verification.nameMatchesWHOIS 
+  : (verification.clientName.trim().toLowerCase() === whoisRegistrantName.trim().toLowerCase());
+---
+
+<AppLayout 
+  title={`Review Verification: ${verification.domainName}`}
+  subtitle="Multi-Document Inspection and Independent Validation Workspace"
+  currentPath="/verifications"
+>
+  <div class="space-y-6">
+    <!-- Top Back Navigation & Status Ribbon -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3">
+        <a 
+          href="/domains"
+          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 transition-colors"
+        >
+          <ArrowLeft class="h-4 w-4" />
+          <span>NDD Verification Progress</span>
+        </a>
+
+        <a 
+          href="/verifications"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-400 transition-colors"
+        >
+          <span>Verifications Queue</span>
+        </a>
+
+        <div class="hidden sm:block h-5 w-px bg-slate-200 dark:bg-slate-800"></div>
+
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-xs font-bold text-slate-400 dark:text-slate-500">{verification.id}</span>
+          <VerificationBadge status={verification.status} />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          id="btn-accept-all-top"
+          class="inline-flex items-center gap-2 rounded-xl bg-[#00BD78] px-4 py-2 text-xs font-black text-[#203F5B] hover:bg-[#00a86b] shadow-xs hover:shadow-sm transition-all cursor-pointer"
+        >
+          <CheckCheck class="h-4 w-4" />
+          <span>Accept All Files</span>
+        </button>
+
+        <a 
+          href={`https://${verification.domainName}`} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:text-[#203F5B] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 shadow-xs transition-colors"
+        >
+          <span>Visit Domain</span>
+          <ExternalLink class="h-3.5 w-3.5" />
+        </a>
+
+        <a 
+          href="/domains"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:text-emerald-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 shadow-xs transition-colors"
+        >
+          <FileSpreadsheet class="h-3.5 w-3.5 text-slate-500" />
+          <span>Verification Progress</span>
+        </a>
+      </div>
+    </div>
+
+
+
+    <!-- Main 2-Column Review Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left Column: Attached Files FIRST, then Document Viewer (7 Cols) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 1. Attached Files Selector & Document Details -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
+          <!-- Card Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <p class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                Attached Files ({totalDocs})
+              </p>
+             </div>
+            
+            <button
+              type="button"
+              id="btn-accept-all-toolbar"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00BD78] px-4 py-2 text-xs font-black text-[#203F5B] hover:bg-[#00a86b] shadow-xs hover:shadow-sm transition-all cursor-pointer shrink-0"
+            >
+              <CheckCheck class="h-4 w-4" />
+              <span>Accept All Files ({totalDocs})</span>
+            </button>
+          </div>
+
+          <!-- Document Selector Tabs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5" id="doc-tabs-list">
+            {documentsList.map((doc, index) => {
+              const isFirst = index === 0;
+              const isApproved = doc.status === 'approved';
+              const isUnderReview = doc.status === 'under_review';
+              
+              return (
+                <button
+                  type="button"
+                  class={`doc-tab-btn text-left p-3.5 rounded-2xl border transition-all cursor-pointer shadow-xs ${
+                    isFirst 
+                      ? 'border-[#203F5B] bg-slate-50/50 ring-1 ring-[#203F5B]/20 dark:border-slate-400 dark:bg-slate-800/60' 
+                      : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+                  }`}
+                  data-doc-id={doc.id}
+                  data-doc-name={doc.name}
+                  data-doc-label={doc.label}
+                  data-doc-file={doc.fileName}
+                  data-doc-size={doc.fileSize}
+                  data-doc-format={doc.format}
+                  data-doc-date={doc.uploadedAt}
+                  data-doc-ref={doc.documentNumber || verification.documentNumber}
+                  data-doc-status={doc.status}
+                  data-doc-rejection={doc.rejectionReason || ''}
+                >
+                  <div class="flex items-start justify-between gap-1.5">
+                    <div class="flex items-center gap-1.5">
+                      <!-- Simple Monochrome Format Tag -->
+                      <span class="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {doc.format}
+                      </span>
+                      <span class="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[130px]">
+                        {doc.label}
+                      </span>
+                    </div>
+
+                    <!-- Individual Document Status Dot -->
+                    <span class={`doc-status-indicator h-2 w-2 rounded-full shrink-0 mt-1 ${
+                      isApproved ? 'bg-[#00BD78]' : isUnderReview ? 'bg-amber-500' : 'bg-rose-500'
+                    }`} title={doc.status}></span>
+                  </div>
+
+                  <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                    <span class="text-[10px] text-slate-400 font-medium">Uploaded {timeAgo(doc.uploadedAt)}</span>
+                    <span class="doc-status-text font-bold capitalize text-[10px] text-slate-600 dark:text-slate-300">
+                      {doc.status.replace('_', ' ')}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <!-- Active Document Details & Action Bar -->
+          <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <!-- Current Document Identity & Upload Info -->
+              <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-200/70 text-slate-700 dark:bg-slate-700 dark:text-slate-300" id="current-doc-icon">
+                  <FileText class="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <p class="text-xs font-black text-slate-900 dark:text-white" id="current-doc-title">
+                      {documentsList[0].name}
+                    </p>
+                    <span class="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" id="current-doc-badge">
+                      {documentsList[0].format.toUpperCase()}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5" id="current-doc-sub">
+                    Uploaded {timeAgo(documentsList[0].uploadedAt)}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Status Badge & File Action Buttons -->
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 mr-1">
+                  <span class="text-[11px] font-bold uppercase text-slate-500">Status:</span>
+                  <span id="current-doc-status-badge" class="rounded-lg border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+                    {documentsList[0].status === 'approved' ? '✓ Approved' : documentsList[0].status === 'under_review' ? '⏳ Under Review' : '✕ Rejected'}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  id="btn-doc-approve"
+                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 transition-colors cursor-pointer shadow-2xs"
+                >
+                  <Check class="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Validate File</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-doc-reject"
+                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition-colors cursor-pointer shadow-2xs"
+                >
+                  <X class="h-3.5 w-3.5" />
+                  <span>Reject</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-open-ticket-canvas"
+                  class={`items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 shadow-xs shadow-rose-600/20 transition-all cursor-pointer ${
+                    documentsList[0].status === 'rejected' ? 'inline-flex' : 'hidden'
+                  }`}
+                  title="Open support ticket with predefined template"
+                >
+                  <LifeBuoy class="h-3.5 w-3.5" />
+                  <span>Open Ticket</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic Rejection Alert & Quick Ticket Dispatcher Banner -->
+            <div 
+              id="rejection-alert-banner" 
+              class={`rounded-xl border border-rose-200 bg-gradient-to-r from-rose-50 via-white to-amber-50/50 p-3.5 dark:border-rose-900/60 dark:from-rose-950/50 dark:via-slate-900 dark:to-slate-800 ${
+                documentsList[0].status === 'rejected' ? 'block' : 'hidden'
+              }`}
+            >
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-start gap-2.5">
+                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-white shadow-xs">
+                    <AlertTriangle class="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <p class="text-xs font-black text-rose-900 dark:text-rose-200">
+                        Document Rejected — Compliance Notice
+                      </p>
+                      <span class="rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-mono">
+                        Action Required
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-rose-700 dark:text-rose-300/90 mt-0.5" id="rejection-banner-sub">
+                      You can notify <span class="font-bold text-slate-800 dark:text-slate-100">{verification.clientName}</span> immediately by opening a ticket with predefined templates.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                  <button
+                    type="button"
+                    id="btn-open-ticket-banner"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-rose-700 hover:shadow-sm transition-all cursor-pointer"
+                  >
+                    <LifeBuoy class="h-3.5 w-3.5" />
+                    <span>Open Ticket</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Document Preview Card (Pure Canvas Viewer) -->
+        <div class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden dark:border-slate-800 dark:bg-slate-900">
+          
+          <!-- Canvas Toolbar Header: Document Preview & Tools -->
+          <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <div class="flex items-center gap-2">
+              <FileText class="h-4 w-4 text-slate-500" />
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                Document Preview
+              </h3>
+            </div>
+
+            <!-- Viewer Zoom & Download Tools -->
+            <div class="flex items-center gap-1.5">
+              <button class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer" title="Zoom In">
+                <ZoomIn class="h-4 w-4" />
+              </button>
+              <button class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer" title="Rotate Document">
+                <RotateCw class="h-4 w-4" />
+              </button>
+              <button class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs transition-colors cursor-pointer">
+                <Download class="h-3.5 w-3.5" />
+                <span>Download</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Document Preview Canvas (Real Moroccan Document Sheet Simulation) -->
+          <div class="p-3 sm:p-6 bg-slate-100 dark:bg-slate-950 min-h-[520px] flex flex-col items-center justify-center relative overflow-hidden" id="canvas-container">
+            
+            <!-- Real Official Moroccan "Modèle J" Extrait du Registre de Commerce Document -->
+            <div id="pdf-view-card" class="w-full max-w-2xl rounded-xl border-2 border-slate-300 bg-white p-5 sm:p-7 shadow-md dark:border-slate-700 dark:bg-slate-900 text-slate-900 dark:text-slate-100 space-y-4 font-sans text-xs relative transition-all">
+              
+              <!-- Official Document Header (Kingdom of Morocco & Tribunal de Commerce) -->
+              <div class="border-b-2 border-slate-900 pb-3.5 dark:border-slate-300">
+                <div class="flex items-start justify-between gap-2">
+                  <!-- French Header (Left) -->
+                  <div class="text-left space-y-0.5 text-[10px] uppercase font-bold text-slate-800 dark:text-slate-200">
+                    <p class="font-black text-[11px] tracking-wide text-slate-900 dark:text-white">Royaume du Maroc</p>
+                    <p class="text-slate-600 dark:text-slate-400">Ministère de la Justice</p>
+                    <p class="font-extrabold text-[#203F5B] dark:text-sky-400" id="canvas-tribunal-fr">Tribunal de Commerce</p>
+                    <p class="text-slate-500 text-[9px]">Secrétariat-Greffe</p>
+                  </div>
+
+                  <!-- Center Moroccan Crest & Official Title -->
+                  <div class="text-center space-y-1">
+                    <div class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-base border border-slate-300 dark:border-slate-700 shadow-2xs">
+                      🇲🇦
+                    </div>
+                    <div class="bg-[#203F5B] text-white dark:bg-slate-100 dark:text-slate-900 px-3 py-1 rounded">
+                      <h4 class="text-xs font-black tracking-wider uppercase" id="canvas-doc-title">
+                        Extrait du Registre du Commerce
+                      </h4>
+                      <p class="text-[9px] font-bold tracking-normal font-mono">MODÈLE "J" — نموذج "ج"</p>
+                    </div>
+                  </div>
+
+                  <!-- Arabic Header (Right) -->
+                  <div class="text-right space-y-0.5 text-[10px] font-bold text-slate-800 dark:text-slate-200" dir="rtl">
+                    <p class="font-black text-[11px] text-slate-900 dark:text-white">المملكة المغربية</p>
+                    <p class="text-slate-600 dark:text-slate-400">وزارة العدل</p>
+                    <p class="font-extrabold text-[#203F5B] dark:text-sky-400" id="canvas-tribunal-ar">المحكمة التجارية</p>
+                    <p class="text-slate-500 text-[9px]">كتابة الضبط</p>
+                  </div>
+                </div>
+
+                <!-- Sub-bar: Legal Notice & Extrait Number -->
+                <div class="mt-2.5 flex flex-wrap items-center justify-between border-t border-slate-200 pt-2 text-[10px] text-slate-500 dark:border-slate-700 font-mono">
+                  <span>Immatriculation Principale (Personnes Morales)</span>
+                  <span id="canvas-doc-ref" class="font-bold text-slate-900 dark:text-white">Réf: {documentsList[0].documentNumber || verification.documentNumber || 'RC 489123 / Rabat'}</span>
+                  <span>Date d'édition: <span id="canvas-doc-date">{documentsList[0].uploadedAt}</span></span>
+                </div>
+              </div>
+
+              <!-- Cadre 1: Identifiants Légaux & Immatriculation (Official Table Grid) -->
+              <div class="rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+                <div class="bg-slate-100 dark:bg-slate-800/80 px-3 py-1 border-b border-slate-300 dark:border-slate-700 font-bold uppercase text-[9px] tracking-wider text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                  <span>I. Identifiants Légaux & Immatriculation (بيانات التسجيل والتعريف)</span>
+                  <span class="font-mono text-[9px] text-slate-500">OMPIC / REG-COMMERCE</span>
+                </div>
+                
+                <div class="grid grid-cols-2 sm:grid-cols-3 divide-x divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-slate-900">
+                  <div class="p-2 space-y-0.5">
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">N° Registre de Commerce (RC)</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white" id="canvas-rc-num">{verification.documentNumber || 'RC 489123'}</span>
+                  </div>
+                  <div class="p-2 space-y-0.5">
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">Identifiant Commun Entreprise (ICE)</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white" id="canvas-ice-num">{verification.iceNumber || '003291823000088'}</span>
+                  </div>
+                  <div class="p-2 space-y-0.5">
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">Identifiant Fiscal (IF)</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white">40192834</span>
+                  </div>
+                  <div class="p-2 space-y-0.5">
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">Taxe Professionnelle (Patente)</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white">37920194</span>
+                  </div>
+                  <div class="p-2 space-y-0.5">
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">N° Affiliation CNSS</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white">7192834</span>
+                  </div>
+                  <div class="p-2 space-y-0.5">
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">Date d'Immatriculation</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white">14/02/2021</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cadre 2: Renseignements Relatifs à la Société (Personne Morale) -->
+              <div class="rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+                <div class="bg-slate-100 dark:bg-slate-800/80 px-3 py-1 border-b border-slate-300 dark:border-slate-700 font-bold uppercase text-[9px] tracking-wider text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                  <span>II. Renseignements sur la Personne Morale (بيانات الشخص المعنوي)</span>
+                  <span class="font-mono text-[9px] text-slate-500">SARL / SOCIÉTÉ</span>
+                </div>
+
+                <div class="p-3 space-y-2 bg-white dark:bg-slate-900">
+                  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                    <span class="text-slate-500 font-medium">Dénomination Sociale / Titulaire:</span>
+                    <span class="font-black text-slate-900 dark:text-white text-xs sm:text-right" id="canvas-denomination">
+                      {verification.clientName.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-slate-500 font-medium">Forme Juridique:</span>
+                      <span class="font-bold text-slate-800 dark:text-slate-200">SARL (Société à Responsabilité Limitée)</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-slate-500 font-medium">Capital Social:</span>
+                      <span class="font-mono font-bold text-slate-800 dark:text-slate-200">100 000,00 DH</span>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                    <span class="text-slate-500 font-medium shrink-0">Siège Social:</span>
+                    <span class="font-medium text-slate-800 dark:text-slate-200 sm:text-right">
+                      14, Avenue Annakhil, Hay Riad, 10100 Rabat, Maroc
+                    </span>
+                  </div>
+
+                  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                    <span class="text-slate-500 font-medium shrink-0">Objet Social Principal:</span>
+                    <span class="text-slate-700 dark:text-slate-300 sm:text-right text-[10px] leading-relaxed">
+                      Activités d'architecture, études techniques, aménagement, gestion et exploitation de services associés.
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cadre 3: Administration & Gérance (Représentant Légal) -->
+              <div class="rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+                <div class="bg-slate-100 dark:bg-slate-800/80 px-3 py-1 border-b border-slate-300 dark:border-slate-700 font-bold uppercase text-[9px] tracking-wider text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                  <span>III. Administration & Gérance (الإدارة والتسيير)</span>
+                  <span class="font-mono text-[9px] text-slate-500">REPRÉSENTANT LÉGAL</span>
+                </div>
+
+                <div class="p-2.5 bg-white dark:bg-slate-900 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">Gérant Statutaire</span>
+                    <span class="font-bold text-slate-900 dark:text-white" id="canvas-gerant-name">
+                      {verification.clientType === 'individual' ? verification.clientName : 'M. Mehdi ALAOUI BENNANI'}
+                    </span>
+                  </div>
+                  <div>
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">Nationalité & Pièce d'Identité</span>
+                    <span class="font-mono font-bold text-slate-800 dark:text-slate-200">Marocaine (CIN BE198273)</span>
+                  </div>
+                  <div>
+                    <span class="block text-[9px] font-bold text-slate-400 uppercase">Pouvoirs de Gestion</span>
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">Tous pouvoirs statutaires</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cadre 4: Certification du Greffe, Sceau & QR Code -->
+              <div class="rounded-lg border border-slate-300 bg-slate-50/80 p-3 dark:border-slate-700 dark:bg-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px]">
+                <div class="space-y-1 text-slate-600 dark:text-slate-300 max-w-xs text-center sm:text-left">
+                  <p class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1">
+                    <ShieldCheck class="h-3.5 w-3.5 text-[#00BD78]" />
+                    <span>Certifié Conforme par le Secrétariat-Greffe</span>
+                  </p>
+                  <p class="text-[9px] text-slate-500 leading-snug">
+                    Délivré par le Secrétariat-Greffe pour valoir ce que de droit conformément au Code de Commerce marocain.
+                  </p>
+                  <p class="font-mono text-[9px] text-slate-400">
+                    SIGNATURE_NUMÉRIQUE: TC-REG-{verification.id}-7F8A
+                  </p>
+                </div>
+
+                <!-- Circular Seal Stamp Simulation & Barcode -->
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <div class="h-14 w-14 rounded-full border-2 border-dashed border-[#203F5B] dark:border-sky-400 flex flex-col items-center justify-center text-center p-1 text-[7px] font-black text-[#203F5B] dark:text-sky-300 rotate-[-6deg] shadow-2xs">
+                    <span>★ TRIBUNAL ★</span>
+                    <span class="text-[6px]">DE COMMERCE</span>
+                    <span class="text-[5px] text-emerald-600 font-bold">GREFFE OFFICIEL</span>
+                  </div>
+                  
+                  <div class="h-11 w-24 border border-slate-300 bg-white dark:bg-slate-900 p-1 flex flex-col justify-between text-[7px] font-mono text-slate-400">
+                    <div class="h-4 bg-slate-800 dark:bg-slate-200 w-full rounded-2xs opacity-80"></div>
+                    <span class="text-[6px] text-center">OMPIC MA-REG-{verification.id}</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Registrant Information & Master Decision Panel (5 Cols) -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- Domain & Registrant Details Card -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+              Domain & Registrant Details
+            </h3>
+            <span class="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              {verification.documentType === 'CIN' ? 'CIN (Individual)' : 'RC (Company)'}
+            </span>
+          </div>
+
+          <div class="space-y-3.5 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <p class="text-[11px] font-bold text-slate-400 uppercase">Domain Name</p>
+                <p class="text-sm font-black text-[#203F5B] dark:text-white mt-0.5">{verification.domainName}</p>
+              </div>
+
+              <div>
+                <p class="text-[11px] font-bold text-slate-400 uppercase">Domain Registered Date</p>
+                <div class="flex items-center gap-1.5 mt-1 font-bold text-slate-800 dark:text-slate-200">
+                  <Calendar class="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                  <span class="font-mono">{domainRegistrationDate}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Registrant Name beside First Registered (WHOIS) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <!-- Left: Registrant Name (Document) -->
+              <div class="space-y-1.5">
+                <p class="text-[11px] font-bold text-slate-400 uppercase">Registrant Name</p>
+                <div class="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white text-sm">
+                  {verification.clientType === 'company' ? (
+                    <Building class="h-4 w-4 text-slate-500 shrink-0" />
+                  ) : (
+                    <User class="h-4 w-4 text-slate-500 shrink-0" />
+                  )}
+                  <span>{verification.clientName}</span>
+                </div>
+
+                <!-- Badge synced with ANRT WHOIS API -->
+                <div id="whois-match-badge-container">
+                  {isNameMatched ? (
+                    <span class="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 shadow-2xs">
+                      <Check class="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span>Name matches name in WHOIS</span>
+                    </span>
+                  ) : (
+                    <span class="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:border-rose-800 dark:bg-rose-950/70 dark:text-rose-300 shadow-2xs">
+                      <X class="h-3 w-3 text-rose-600 dark:text-rose-400 shrink-0" />
+                      <span>Name does not match name in WHOIS</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <!-- Right: First Registered (WHOIS) beside Registrant Name -->
+              <div>
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold text-slate-400 uppercase">First Registered (WHOIS)</p>
+                  <span id="whois-live-sync-indicator" class="text-[9px] font-mono text-slate-400 flex items-center gap-1" title="Synchronizing with ANRT WHOIS Registry">
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+                    <span>ANRT sync</span>
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5 mt-1 font-bold text-slate-800 dark:text-slate-200">
+                  <Server class="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                  <span id="whois-registrant-display" class={!isNameMatched ? 'text-rose-600 dark:text-rose-400 font-bold underline decoration-rose-400 underline-offset-2' : ''}>
+                    {whoisRegistrantName}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submission Date -->
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <p class="text-[11px] font-bold text-slate-400 uppercase">Submission Date</p>
+              <p class="font-semibold text-slate-700 dark:text-slate-300 mt-0.5">{timeAgo(verification.uploadedAt)}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Registry & SRS Transmission Status (Synchronized with NDD Verification Progress) -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+              Registry Synchronization
+            </h3>
+            <a 
+              href={`/domains?search=${verification.domainName}`}
+              class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+              title="Open this domain in NDD Verification Progress"
+            >
+              <FileSpreadsheet class="h-3.5 w-3.5" />
+              <span>NDD Verification Progress</span>
+            </a>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50">
+              <div class="flex items-center gap-2">
+                <Server class="h-4 w-4 text-slate-500" />
+                <span class="font-bold text-slate-700 dark:text-slate-300">Uploaded to SRS</span>
+              </div>
+              <span class="font-bold text-slate-900 dark:text-white">
+                {matchedNDD?.sentToSRS === 'Sent' ? '✓ Uploaded' : 'Pending'}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50">
+              <div class="flex items-center gap-2">
+                <ShieldCheck class="h-4 w-4 text-slate-500" />
+                <span class="font-bold text-slate-700 dark:text-slate-300">Informed ANRT</span>
+              </div>
+              <span class="font-bold text-slate-900 dark:text-white">
+                {matchedNDD?.sentToANRT === 'Sent' ? '✓ Informed' : 'Pending'}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50">
+              <div class="flex items-center gap-2">
+                <Mail class="h-4 w-4 text-slate-500" />
+                <span class="font-bold text-slate-700 dark:text-slate-300">Alert Email</span>
+              </div>
+              <span class="font-bold text-slate-900 dark:text-white">
+                {matchedNDD?.sentAlertEmail === 'Sent' ? '✓ Dispatched' : '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toast Notification Container for Validation Actions -->
+        <div id="decision-toast" class="hidden items-center gap-2 rounded-xl p-3.5 text-xs font-bold shadow-xs transition-all"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Select Resolution Template & Continue to Tickets -->
+  <div 
+    id="ticket-template-modal" 
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 hidden opacity-0 transition-opacity duration-200"
+  >
+    <div class="w-full max-w-xl rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#00BD78] text-white shadow-xs shadow-[#00BD78]/25">
+            <LifeBuoy class="h-5 w-5" />
+          </div>
+          <div>
+            <h3 class="text-base font-black text-slate-900 dark:text-white">Resolution Email Template</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Select template to open ticket for <span class="font-bold text-slate-700 dark:text-slate-200 font-mono">{verification.domainName}</span>
+            </p>
+          </div>
+        </div>
+        <button type="button" class="close-ticket-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer">
+          <X class="h-5 w-5" />
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <!-- Predefined Template Selector with SVG Icons -->
+        <div class="relative">
+          <label class="block font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+            Select Resolution Template
+          </label>
+          <input type="hidden" id="ticket-template-select-val" value="cin_personne_physique" />
+
+          <!-- Custom Dropdown Trigger Button -->
+          <button
+            type="button"
+            id="tpl-dropdown-trigger"
+            class="flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-xs font-semibold text-slate-800 hover:border-[#00BD78] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#00BD78]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 transition-all cursor-pointer shadow-2xs"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <!-- Active Icon Wrapper -->
+              <div id="tpl-active-icon-wrapper" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800">
+                <div id="tpl-icon-cin_personne_physique" class="tpl-icon-view flex items-center justify-center">
+                  <User class="h-4 w-4 text-[#00BD78]" />
+                </div>
+                <div id="tpl-icon-rc_societe" class="tpl-icon-view hidden items-center justify-center">
+                  <Building class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
+                </div>
+                <div id="tpl-icon-discordance_titulaire" class="tpl-icon-view hidden items-center justify-center">
+                  <UserX class="h-4 w-4 text-[#00BD78]" />
+                </div>
+                <div id="tpl-icon-cin_recto_verso" class="tpl-icon-view hidden items-center justify-center">
+                  <FileWarning class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
+                </div>
+                <div id="tpl-icon-rc_non_certificat_negatif" class="tpl-icon-view hidden items-center justify-center">
+                  <FileText class="h-4 w-4 text-[#00BD78]" />
+                </div>
+              </div>
+
+              <div class="text-left truncate">
+                <p id="tpl-active-label" class="font-bold text-slate-900 dark:text-white truncate">
+                  1. CIN du Titulaire (Non RC)
+                </p>
+                <p id="tpl-active-sub" class="text-[10px] text-slate-400 font-medium truncate">
+                  Personne physique - Fournir copie CIN et non RC
+                </p>
+              </div>
+            </div>
+
+            <ChevronDown class="h-4 w-4 text-slate-400 shrink-0 transition-transform duration-200" id="tpl-dropdown-chevron" />
+          </button>
+
+          <!-- Custom Dropdown Options Menu -->
+          <div
+            id="tpl-dropdown-menu"
+            class="absolute left-0 right-0 top-full mt-1.5 z-50 hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900 space-y-1 max-h-64 overflow-y-auto"
+          >
+            <!-- 1. CIN Personne Physique -->
+            <button
+              type="button"
+              class="tpl-option-btn flex w-full items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
+              data-template-key="cin_personne_physique"
+              data-label="1. CIN du Titulaire (Non RC)"
+              data-sub="Personne physique - Fournir copie CIN et non RC"
+            >
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800 group-hover:scale-105 transition-transform">
+                  <User class="h-4 w-4 text-[#00BD78]" />
+                </div>
+                <div>
+                  <p class="font-bold text-slate-900 dark:text-white text-xs">1. CIN du Titulaire (Non RC)</p>
+                  <p class="text-[10px] text-slate-400">Personne physique - Fournir copie CIN et non RC</p>
+                </div>
+              </div>
+              <span class="tpl-check text-[#00BD78] hidden"><Check class="h-3.5 w-3.5" /></span>
+            </button>
+
+            <!-- 2. RC Société -->
+            <button
+              type="button"
+              class="tpl-option-btn flex w-full items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
+              data-template-key="rc_societe"
+              data-label="2. Registre de Commerce (RC Société)"
+              data-sub="Société / SARL - Fournir le RC correspondant"
+            >
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 group-hover:scale-105 transition-transform">
+                  <Building class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
+                </div>
+                <div>
+                  <p class="font-bold text-slate-900 dark:text-white text-xs">2. Registre de Commerce (RC Société)</p>
+                  <p class="text-[10px] text-slate-400">Société / SARL - Fournir le RC correspondant</p>
+                </div>
+              </div>
+              <span class="tpl-check text-[#00BD78] hidden"><Check class="h-3.5 w-3.5" /></span>
+            </button>
+
+            <!-- 3. Discordance Titulaire -->
+            <button
+              type="button"
+              class="tpl-option-btn flex w-full items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
+              data-template-key="discordance_titulaire"
+              data-label="3. Discordance Titulaire"
+              data-sub="Justificatif au nom exact du titulaire enregistré"
+            >
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800 group-hover:scale-105 transition-transform">
+                  <UserX class="h-4 w-4 text-[#00BD78]" />
+                </div>
+                <div>
+                  <p class="font-bold text-slate-900 dark:text-white text-xs">3. Discordance Titulaire</p>
+                  <p class="text-[10px] text-slate-400">Justificatif au nom exact du titulaire enregistré</p>
+                </div>
+              </div>
+              <span class="tpl-check text-[#00BD78] hidden"><Check class="h-3.5 w-3.5" /></span>
+            </button>
+
+            <!-- 4. CIN Recto / Verso -->
+            <button
+              type="button"
+              class="tpl-option-btn flex w-full items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
+              data-template-key="cin_recto_verso"
+              data-label="4. Pièce d'Identité (Recto/Verso)"
+              data-sub="Fournir pièce d'identité valide recto et verso"
+            >
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 group-hover:scale-105 transition-transform">
+                  <FileWarning class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
+                </div>
+                <div>
+                  <p class="font-bold text-slate-900 dark:text-white text-xs">4. Pièce d'Identité (Recto/Verso)</p>
+                  <p class="text-[10px] text-slate-400">Fournir pièce d'identité valide recto et verso</p>
+                </div>
+              </div>
+              <span class="tpl-check text-[#00BD78] hidden"><Check class="h-3.5 w-3.5" /></span>
+            </button>
+
+            <!-- 5. RC non certificat négatif -->
+            <button
+              type="button"
+              class="tpl-option-btn flex w-full items-center justify-between gap-3 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer group"
+              data-template-key="rc_non_certificat_negatif"
+              data-label="5. RC (Non Certificat Négatif)"
+              data-sub="Fournir copie du RC et non un certificat négatif"
+            >
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800 group-hover:scale-105 transition-transform">
+                  <FileText class="h-4 w-4 text-[#00BD78]" />
+                </div>
+                <div>
+                  <p class="font-bold text-slate-900 dark:text-white text-xs">5. RC (Non Certificat Négatif)</p>
+                  <p class="text-[10px] text-slate-400">Fournir copie du RC et non un certificat négatif</p>
+                </div>
+              </div>
+              <span class="tpl-check text-[#00BD78] hidden"><Check class="h-3.5 w-3.5" /></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Email Template Preview Box -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-200/80 dark:border-slate-700/80">
+            <span class="font-bold text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Email Template Preview
+            </span>
+            <span class="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+              {verification.domainName}
+            </span>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-baseline gap-2">
+              <span class="text-slate-400 font-bold shrink-0 text-[11px]">To:</span>
+              <span class="font-medium text-slate-700 dark:text-slate-300 truncate text-[11px]">
+                {verification.clientName} &lt;{verification.clientEmail || `contact@${verification.domainName}`}&gt;
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-slate-400 font-bold shrink-0 text-[11px]">CC:</span>
+              <span class="font-medium text-slate-700 dark:text-slate-300 truncate font-mono text-[11px]">
+                y.berrada@hostino.com
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-slate-400 font-bold shrink-0 text-[11px]">Subject:</span>
+              <span id="preview-ticket-subject" class="font-bold text-slate-900 dark:text-white truncate text-[11px]">
+                Vérification d'identité du titulaire {verification.domainName}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div 
+              id="preview-ticket-body" 
+              class="rounded-xl border border-slate-200 bg-white p-3 font-sans text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 max-h-36 overflow-y-auto whitespace-pre-line leading-relaxed"
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+        <button
+          type="button"
+          class="close-ticket-modal rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          id="continue-to-ticket-btn"
+          class="inline-flex items-center gap-2 rounded-xl bg-[#00BD78] px-5 py-2 text-xs font-black text-[#203F5B] hover:bg-[#00a86b] shadow-md shadow-[#00BD78]/20 transition-all cursor-pointer"
+        >
+          <span>Open Ticket with Template</span>
+          <ExternalLink class="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  </div>
+</AppLayout>
+
+<script define:vars={{ 
+  domainName: verification.domainName, 
+  clientName: verification.clientName, 
+  clientEmail: verification.clientEmail || `contact@${verification.domainName}`, 
+  verificationId: verification.id,
+  isNameMatched: isNameMatched
+}}>
+  // Templates definition (The only 5 official platform templates)
+  const ticketTemplates = {
+    cin_personne_physique: {
+      subject: `Vérification d'identité du titulaire ${domainName}`,
+      body: `Bonjour,\n\nLe nom de domaine ${domainName} est enregistré au nom d’une personne physique (${clientName}).\nPar conséquent, merci de fournir une copie de la CIN du titulaire, et non le RC de la société.\n\nCordialement,`
+    },
+    rc_societe: {
+      subject: `Vérification d'identité du titulaire ${domainName}`,
+      body: `Bonjour,\n\nLe nom de domaine ${domainName} est enregistré au nom de la société ${clientName}. Dans ce cas, merci de nous transmettre le registre de commerce (RC) correspondant à l’entreprise.\n\nCordialement,`
+    },
+    discordance_titulaire: {
+      subject: `Vérification d'identité du titulaire ${domainName}`,
+      body: `Bonjour,\n\nLe document fourni ne correspond pas au titulaire actuel du nom de domaine (${clientName}). Merci de nous transmettre un justificatif au nom exact du titulaire enregistré afin de pouvoir poursuivre le traitement.\n\nCordialement,`
+    },
+    cin_recto_verso: {
+      subject: `Vérification d'identité du titulaire ${domainName}`,
+      body: `Bonjour,\n\nVeuillez fournir une pièce d'identité valide (recto et verso) au nom du titulaire du compte enregistré (${clientName}).\n\nCordialement,`
+    },
+    rc_non_certificat_negatif: {
+      subject: `Vérification d'identité du titulaire ${domainName}`,
+      body: `Bonjour,\n\nLe nom de domaine ${domainName} est enregistré au nom d’une société.\n\nPar conséquent, merci de fournir une copie du Registre de Commerce (RC) de la société, et non un certificat négatif.\n\nCordialement,`
+    }
+  };
+
+  // DOM Elements for Document Tabs & Canvas
+  const docTabs = document.querySelectorAll('.doc-tab-btn');
+  const currentDocTitle = document.getElementById('current-doc-title');
+  const currentDocBadge = document.getElementById('current-doc-badge');
+  const currentDocSub = document.getElementById('current-doc-sub');
+  const currentDocStatusBadge = document.getElementById('current-doc-status-badge');
+  const canvasDocTitle = document.getElementById('canvas-doc-title');
+  const canvasDocRef = document.getElementById('canvas-doc-ref');
+  const canvasDocDate = document.getElementById('canvas-doc-date');
+  const canvasDocRenderType = document.getElementById('canvas-doc-render-type');
+  
+  // Independent File Action Buttons
+  const btnDocApprove = document.getElementById('btn-doc-approve');
+  const btnDocReject = document.getElementById('btn-doc-reject');
+  const btnOpenTicketCanvas = document.getElementById('btn-open-ticket-canvas');
+  const btnOpenTicketBanner = document.getElementById('btn-open-ticket-banner');
+  const rejectionAlertBanner = document.getElementById('rejection-alert-banner');
+
+  // Modal elements
+  const ticketModal = document.getElementById('ticket-template-modal');
+  const closeTicketBtns = document.querySelectorAll('.close-ticket-modal');
+  const previewTicketSubject = document.getElementById('preview-ticket-subject');
+  const previewTicketBody = document.getElementById('preview-ticket-body');
+  const continueToTicketBtn = document.getElementById('continue-to-ticket-btn');
+
+  // Custom SVG Dropdown Elements
+  const tplDropdownTrigger = document.getElementById('tpl-dropdown-trigger');
+  const tplDropdownMenu = document.getElementById('tpl-dropdown-menu');
+  const tplDropdownChevron = document.getElementById('tpl-dropdown-chevron');
+  const tplActiveLabel = document.getElementById('tpl-active-label');
+  const tplActiveSub = document.getElementById('tpl-active-sub');
+  const tplActiveIconWrapper = document.getElementById('tpl-active-icon-wrapper');
+  const tplOptionBtns = document.querySelectorAll('.tpl-option-btn');
+  const ticketTemplateSelectVal = document.getElementById('ticket-template-select-val');
+
+  // Accept All Action Triggers (Multiple high-visibility access points)
+  const btnAcceptAllTop = document.getElementById('btn-accept-all-top');
+  const btnAcceptAllCanvas = document.getElementById('btn-accept-all-canvas');
+  const btnAcceptAllToolbar = document.getElementById('btn-accept-all-toolbar');
+  const approveAllBtn = document.getElementById('approve-all-btn');
+
+  // Other Actions
+  const rejectBtn = document.getElementById('reject-action-btn');
+  const resubmitBtn = document.getElementById('resubmit-action-btn');
+  const toast = document.getElementById('decision-toast');
+
+  let activeTab = docTabs[0];
+
+  function showToast(message, type) {
+    if (toast) {
+      toast.classList.remove('hidden', 'bg-slate-100', 'text-slate-800', 'border-slate-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200', 'bg-amber-50', 'text-amber-800', 'border-amber-200');
+      toast.classList.add('flex', 'border');
+      
+      if (type === 'success') {
+        toast.classList.add('bg-slate-50', 'text-slate-900', 'border-slate-200', 'dark:bg-slate-800', 'dark:text-white', 'dark:border-slate-700');
+      } else if (type === 'danger') {
+        toast.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200', 'dark:bg-rose-950/50', 'dark:text-rose-300', 'dark:border-rose-900');
+      } else {
+        toast.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200', 'dark:bg-amber-950/50', 'dark:text-amber-300', 'dark:border-amber-900');
+      }
+      
+      toast.innerHTML = `<span>${message}</span>`;
+    }
+  }
+
+  function selectDocument(tab) {
+    activeTab = tab;
+
+    docTabs.forEach(t => {
+      t.classList.remove('border-[#203F5B]', 'bg-slate-50/50', 'ring-1', 'ring-[#203F5B]/20', 'dark:border-slate-400', 'dark:bg-slate-800/60');
+      t.classList.add('border-slate-200', 'bg-white', 'dark:border-slate-800', 'dark:bg-slate-900');
+    });
+
+    tab.classList.add('border-[#203F5B]', 'bg-slate-50/50', 'ring-1', 'ring-[#203F5B]/20', 'dark:border-slate-400', 'dark:bg-slate-800/60');
+    tab.classList.remove('border-slate-200', 'bg-white', 'dark:border-slate-800', 'dark:bg-slate-900');
+
+    const name = tab.getAttribute('data-doc-name') || '';
+    const format = tab.getAttribute('data-doc-format') || 'pdf';
+    const date = tab.getAttribute('data-doc-date') || '';
+    const ref = tab.getAttribute('data-doc-ref') || '';
+    const status = tab.getAttribute('data-doc-status') || 'under_review';
+
+    if (currentDocTitle) currentDocTitle.textContent = name;
+    if (currentDocBadge) currentDocBadge.textContent = format.toUpperCase();
+    if (currentDocSub) currentDocSub.textContent = `Uploaded ${date}`;
+    if (canvasDocTitle) canvasDocTitle.textContent = name.toUpperCase();
+    if (canvasDocRef) canvasDocRef.textContent = `Réf: ${ref}`;
+    if (canvasDocDate) canvasDocDate.textContent = date;
+    if (canvasDocRenderType) canvasDocRenderType.textContent = format === 'pdf' ? 'SECURED PDF RENDER' : `IMAGE SCAN (${format.toUpperCase()})`;
+
+    updateDocStatusUI(status);
+  }
+
+  function updateDocStatusUI(status) {
+    if (!currentDocStatusBadge) return;
+    
+    currentDocStatusBadge.className = 'rounded-lg border px-2.5 py-0.5 text-xs font-bold';
+    if (status === 'approved') {
+      currentDocStatusBadge.classList.add('border-slate-200', 'bg-white', 'text-slate-900', 'dark:border-slate-700', 'dark:bg-slate-800', 'dark:text-white');
+      currentDocStatusBadge.textContent = '✓ Approved';
+      
+      // Hide ticket open buttons
+      if (btnOpenTicketCanvas) {
+        btnOpenTicketCanvas.classList.add('hidden');
+        btnOpenTicketCanvas.classList.remove('inline-flex');
+      }
+      if (rejectionAlertBanner) {
+        rejectionAlertBanner.classList.add('hidden');
+        rejectionAlertBanner.classList.remove('block');
+      }
+    } else if (status === 'rejected') {
+      currentDocStatusBadge.classList.add('border-rose-200', 'bg-rose-50', 'text-rose-700', 'dark:border-rose-900', 'dark:bg-rose-950/40', 'dark:text-rose-300');
+      currentDocStatusBadge.textContent = '✕ Rejected';
+
+      // Show ticket open button & banner
+      if (btnOpenTicketCanvas) {
+        btnOpenTicketCanvas.classList.remove('hidden');
+        btnOpenTicketCanvas.classList.add('inline-flex');
+      }
+      if (rejectionAlertBanner) {
+        rejectionAlertBanner.classList.remove('hidden');
+        rejectionAlertBanner.classList.add('block');
+      }
+    } else {
+      currentDocStatusBadge.classList.add('border-amber-200', 'bg-amber-50', 'text-amber-800', 'dark:border-amber-900', 'dark:bg-amber-950/40', 'dark:text-amber-300');
+      currentDocStatusBadge.textContent = '⏳ Under Review';
+
+      // Hide ticket open buttons
+      if (btnOpenTicketCanvas) {
+        btnOpenTicketCanvas.classList.add('hidden');
+        btnOpenTicketCanvas.classList.remove('inline-flex');
+      }
+      if (rejectionAlertBanner) {
+        rejectionAlertBanner.classList.add('hidden');
+        rejectionAlertBanner.classList.remove('block');
+      }
+    }
+
+    if (activeTab) {
+      activeTab.setAttribute('data-doc-status', status);
+      const indicator = activeTab.querySelector('.doc-status-indicator');
+      const text = activeTab.querySelector('.doc-status-text');
+
+      if (indicator) {
+        indicator.className = 'doc-status-indicator h-2 w-2 rounded-full shrink-0 mt-1 ' + 
+          (status === 'approved' ? 'bg-[#00BD78]' : status === 'rejected' ? 'bg-rose-500' : 'bg-amber-500');
+      }
+
+      if (text) {
+        text.textContent = status.replace('_', ' ');
+      }
+    }
+  }
+
+  // ==========================================
+  // Central NDD Store Synchronizer
+  // ==========================================
+  const STORAGE_KEY = 'ndd_platform_sync_store_v1';
+  function normalizeDomain(d) {
+    if (!d) return '';
+    return d.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  }
+  function saveDomainSyncState(d, partial) {
+    const norm = normalizeDomain(d);
+    if (!norm) return null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const all = raw ? JSON.parse(raw) : {};
+      const existing = all[norm] || {
+        status: 'Under Review',
+        sentToSRS: 'Pending',
+        sentToANRT: 'Pending',
+        sentAlertEmail: '—',
+        alertCount: 0,
+        firstAlertSent: false,
+        secondAlertSent: false,
+        lastUpdated: new Date().toISOString()
+      };
+      const updated = { ...existing, ...partial, lastUpdated: new Date().toISOString() };
+      all[norm] = updated;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      window.dispatchEvent(new CustomEvent('ndd-state-synced', { detail: { domain: norm, state: updated } }));
+      return updated;
+    } catch(e) {
+      console.error(e);
+      return null;
+    }
+  }
+  function syncDomainValid(d, opts) {
+    const norm = normalizeDomain(d);
+    let existing = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const all = raw ? JSON.parse(raw) : {};
+      existing = all[norm];
+    } catch(e) {}
+    const srs = opts?.srsSent ? 'Sent' : (existing?.sentToSRS === 'Sent' ? 'Sent' : 'Must be sent');
+    const anrt = opts?.anrtSent ? 'Sent' : (existing?.sentToANRT === 'Sent' ? 'Sent' : 'Must be sent');
+    return saveDomainSyncState(d, {
+      status: 'Valid',
+      sentToSRS: srs,
+      sentToANRT: anrt
+    });
+  }
+  function syncDomainInvalid(d) {
+    const norm = normalizeDomain(d);
+    let existing = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const all = raw ? JSON.parse(raw) : {};
+      existing = all[norm];
+    } catch(e) {}
+    return saveDomainSyncState(d, {
+      status: 'Invalid',
+      sentToSRS: existing?.sentToSRS === 'Sent' ? 'Sent' : 'Pending',
+      sentToANRT: existing?.sentToANRT === 'Sent' ? 'Sent' : 'Pending'
+    });
+  }
+  function syncDomainAlertSent(d) {
+    const norm = normalizeDomain(d);
+    let existing = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const all = raw ? JSON.parse(raw) : {};
+      existing = all[norm];
+    } catch(e) {}
+    const count = (existing?.alertCount || 0) + 1;
+    const isNoDocs = existing?.status === 'No documents';
+    const emailText = isNoDocs ? (count >= 2 ? '2 Alerts Sent' : '1st Sent') : 'Sent';
+    return saveDomainSyncState(d, {
+      alertCount: count,
+      firstAlertSent: true,
+      secondAlertSent: isNoDocs && count >= 2,
+      sentAlertEmail: emailText
+    });
+  }
+
+  function acceptAllFiles() {
+    docTabs.forEach(t => {
+      const el = t;
+      el.setAttribute('data-doc-status', 'approved');
+      const indicator = el.querySelector('.doc-status-indicator');
+      const text = el.querySelector('.doc-status-text');
+      if (indicator) indicator.className = 'doc-status-indicator h-2 w-2 rounded-full shrink-0 mt-1 bg-[#00BD78]';
+      if (text) text.textContent = 'approved';
+    });
+
+    updateDocStatusUI('approved');
+    
+    // Synchronize Valid state and auto-assign Must be sent for SRS & ANRT
+    syncDomainValid(domainName);
+
+    if (approveAllBtn) {
+      approveAllBtn.innerHTML = `<span>✓ All Files Approved & ANRT Informed</span>`;
+    }
+
+    showToast('✓ All attached files have been approved and ANRT informed.', 'success');
+  }
+
+  docTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      selectDocument(tab);
+    });
+  });
+
+  // Independent File Status Handlers
+  btnDocApprove?.addEventListener('click', () => {
+    updateDocStatusUI('approved');
+    syncDomainValid(domainName);
+    const docName = activeTab?.getAttribute('data-doc-label') || 'Document';
+    showToast(`✓ "${docName}" has been validated and approved.`, 'success');
+  });
+
+  btnDocReject?.addEventListener('click', () => {
+    updateDocStatusUI('rejected');
+    syncDomainInvalid(domainName);
+    const docName = activeTab?.getAttribute('data-doc-label') || 'Document';
+    showToast(`✕ "${docName}" has been rejected. You can open a resolution ticket now.`, 'danger');
+  });
+
+  // Accept All Action Handlers (All buttons trigger acceptAllFiles)
+  btnAcceptAllTop?.addEventListener('click', acceptAllFiles);
+  btnAcceptAllCanvas?.addEventListener('click', acceptAllFiles);
+  btnAcceptAllToolbar?.addEventListener('click', acceptAllFiles);
+  approveAllBtn?.addEventListener('click', acceptAllFiles);
+
+  rejectBtn?.addEventListener('click', () => {
+    syncDomainInvalid(domainName);
+    syncDomainAlertSent(domainName);
+    showToast('✕ Document submission rejected. Notice dispatched to registrant.', 'danger');
+  });
+
+  resubmitBtn?.addEventListener('click', () => {
+    syncDomainAlertSent(domainName);
+    showToast('✉ Re-upload notification dispatched via SMS & Email to registrant.', 'warning');
+  });
+
+  // ==========================================
+  // Ticket Modal & Custom SVG Templates Logic
+  // ==========================================
+  function updateTemplatePreview(templateKey) {
+    const tpl = ticketTemplates[templateKey] || ticketTemplates.cin_personne_physique;
+    if (previewTicketSubject) previewTicketSubject.textContent = tpl.subject;
+    if (previewTicketBody) previewTicketBody.textContent = tpl.body;
+  }
+
+  function selectTemplate(key) {
+    if (ticketTemplateSelectVal) {
+      ticketTemplateSelectVal.value = key;
+    }
+
+    // Toggle active icon in trigger
+    const icons = document.querySelectorAll('.tpl-icon-view');
+    icons.forEach(ic => ic.classList.add('hidden'));
+    const targetIcon = document.getElementById(`tpl-icon-${key}`);
+    if (targetIcon) {
+      targetIcon.classList.remove('hidden');
+    }
+
+    // Update wrapper styling (green vs blue)
+    if (tplActiveIconWrapper) {
+      if (['cin_personne_physique', 'discordance_titulaire', 'rc_non_certificat_negatif'].includes(key)) {
+        tplActiveIconWrapper.className = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800';
+      } else {
+        tplActiveIconWrapper.className = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700';
+      }
+    }
+
+    // Update trigger texts & checkmarks
+    tplOptionBtns.forEach(btn => {
+      const btnKey = btn.getAttribute('data-template-key');
+      const check = btn.querySelector('.tpl-check');
+      if (btnKey === key) {
+        if (tplActiveLabel) tplActiveLabel.textContent = btn.getAttribute('data-label') || '';
+        if (tplActiveSub) tplActiveSub.textContent = btn.getAttribute('data-sub') || '';
+        check?.classList.remove('hidden');
+        btn.classList.add('bg-slate-50', 'dark:bg-slate-800');
+      } else {
+        check?.classList.add('hidden');
+        btn.classList.remove('bg-slate-50', 'dark:bg-slate-800');
+      }
+    });
+
+    updateTemplatePreview(key);
+  }
+
+  // Toggle Dropdown
+  tplDropdownTrigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = tplDropdownMenu?.classList.contains('hidden');
+    if (isHidden) {
+      tplDropdownMenu?.classList.remove('hidden');
+      tplDropdownChevron?.classList.add('rotate-180');
+    } else {
+      tplDropdownMenu?.classList.add('hidden');
+      tplDropdownChevron?.classList.remove('rotate-180');
+    }
+  });
+
+  // Close dropdown on outside click
+  document.addEventListener('click', (e) => {
+    if (!tplDropdownMenu?.contains(e.target) && !tplDropdownTrigger?.contains(e.target)) {
+      tplDropdownMenu?.classList.add('hidden');
+      tplDropdownChevron?.classList.remove('rotate-180');
+    }
+  });
+
+  tplOptionBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-template-key') || 'cin_personne_physique';
+      selectTemplate(key);
+      tplDropdownMenu?.classList.add('hidden');
+      tplDropdownChevron?.classList.remove('rotate-180');
+    });
+  });
+
+  function openTicketModal() {
+    const defaultTemplateKey = isNameMatched ? 'cin_personne_physique' : 'discordance_titulaire';
+    selectTemplate(defaultTemplateKey);
+
+    if (ticketModal) {
+      ticketModal.classList.remove('hidden');
+      setTimeout(() => ticketModal.classList.remove('opacity-0'), 10);
+    }
+  }
+
+  function closeTicketModal() {
+    if (ticketModal) {
+      ticketModal.classList.add('opacity-0');
+      setTimeout(() => ticketModal.classList.add('hidden'), 200);
+    }
+    tplDropdownMenu?.classList.add('hidden');
+    tplDropdownChevron?.classList.remove('rotate-180');
+  }
+
+  btnOpenTicketCanvas?.addEventListener('click', openTicketModal);
+  btnOpenTicketBanner?.addEventListener('click', openTicketModal);
+  closeTicketBtns.forEach(btn => btn.addEventListener('click', closeTicketModal));
+
+  continueToTicketBtn?.addEventListener('click', () => {
+    const templateKey = ticketTemplateSelectVal?.value || 'cin_personne_physique';
+    const tpl = ticketTemplates[templateKey] || ticketTemplates.cin_personne_physique;
+
+    syncDomainInvalid(domainName);
+    syncDomainAlertSent(domainName);
+
+    const queryParams = new URLSearchParams({
+      new: 'true',
+      domain: domainName,
+      client: clientName,
+      email: clientEmail,
+      template: templateKey,
+      subject: tpl.subject,
+      snippet: tpl.body
+    });
+
+    window.open(`/tickets/new?${queryParams.toString()}`, '_blank');
+    closeTicketModal();
+  });
+
+  // Live ANRT WHOIS Synchronization for Registrant Name Matching
+  async function syncWhoisWithAnrt() {
+    const badgeContainer = document.getElementById('whois-match-badge-container');
+    const registrantDisplay = document.getElementById('whois-registrant-display');
+    const syncIndicator = document.getElementById('whois-live-sync-indicator');
+
+    if (!domainName) return;
+
+    try {
+      if (syncIndicator) {
+        syncIndicator.innerHTML = `
+          <span class="h-1.5 w-1.5 rounded-full bg-blue-500 animate-ping"></span>
+          <span class="text-blue-600 dark:text-blue-400 font-bold">Syncing ANRT...</span>
+        `;
+      }
+
+      const res = await fetch(`/api/domain-check?domain=${encodeURIComponent(domainName)}`);
+      if (!res.ok) throw new Error('WHOIS query failed');
+      const data = await res.json();
+      const whoisData = data.whois?.data;
+
+      if (whoisData && whoisData.registrantName) {
+        const liveWhoisName = whoisData.registrantName.trim();
+        
+        // Update the displayed WHOIS name with live data from ANRT
+        if (registrantDisplay) {
+          registrantDisplay.textContent = liveWhoisName;
+        }
+
+        // Compare clientName with liveWhoisName
+        const matched = checkNameMatch(clientName, liveWhoisName);
+
+        if (badgeContainer) {
+          if (matched) {
+            badgeContainer.innerHTML = `
+              <span class="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 shadow-2xs">
+                <svg class="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <span>Name matches name in WHOIS</span>
+              </span>
+            `;
+            if (registrantDisplay) {
+              registrantDisplay.className = 'text-slate-800 dark:text-slate-200 font-bold';
+            }
+          } else {
+            badgeContainer.innerHTML = `
+              <span class="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:border-rose-800 dark:bg-rose-950/70 dark:text-rose-300 shadow-2xs">
+                <svg class="h-3 w-3 text-rose-600 dark:text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                <span>Name does not match name in WHOIS</span>
+              </span>
+            `;
+            if (registrantDisplay) {
+              registrantDisplay.className = 'text-rose-600 dark:text-rose-400 font-bold underline decoration-rose-400 underline-offset-2';
+            }
+          }
+        }
+
+        if (syncIndicator) {
+          syncIndicator.innerHTML = `
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+            <span class="text-emerald-700 dark:text-emerald-400 font-bold">ANRT Live</span>
+          `;
+        }
+      } else {
+        if (syncIndicator) {
+          syncIndicator.innerHTML = `
+            <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+            <span class="text-slate-500 font-medium">WHOIS record</span>
+          `;
+        }
+      }
+    } catch (e) {
+      if (syncIndicator) {
+        syncIndicator.innerHTML = `
+          <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+          <span class="text-slate-400 font-medium">Cached</span>
+        `;
+      }
+    }
+  }
+
+  function checkNameMatch(client, whois) {
+    if (!client || !whois) return false;
+    const clean = s => s.toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\w\s]/g, " ")
+      .replace(/\b(sarl|au|ste|societe|sa|ltd|inc|co)\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const a = clean(client);
+    const b = clean(whois);
+
+    if (a === b) return true;
+    if (a.includes(b) || b.includes(a)) return true;
+
+    const wordsA = a.split(" ").filter(w => w.length > 2);
+    const wordsB = b.split(" ").filter(w => w.length > 2);
+
+    if (wordsA.length > 0 && wordsB.length > 0) {
+      const intersection = wordsA.filter(w => wordsB.includes(w));
+      if (intersection.length >= Math.min(wordsA.length, wordsB.length)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Auto-sync with live ANRT WHOIS on page load
+  syncWhoisWithAnrt();
+</script>

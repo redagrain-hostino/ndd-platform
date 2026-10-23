@@ -1,46 +1,45 @@
-# Astro Starter Kit: Basics
+# Hostino.ma — NDD & ANRT Compliance Platform
 
-```sh
-npm create astro@latest -- --template basics
+Platform for managing `.ma` domain compliance, statutory ANRT identity verifications (CIN / RC Modèle J), registry transmissions (SRS / ANRT), and customer resolution tickets.
+
+---
+
+## 🔐 Login Credentials
+
+| Field | Value |
+| :--- | :--- |
+| **Email** | `reda.grain@hostino.ma` |
+| **Password** | `password123` |
+| **User** | Reda Grain (Account Manager) |
+| **URL** | `/login` |
+
+---
+
+## 🚀 Key Features
+
+- **Dashboard (`/`)**: Monthly registration comparison analytics chart and live status KPIs.
+- **NDD Verification Progress (`/domains`)**: Live compliance grid, batch SRS/ANRT operations, multi-alert system, CSV export, and clickable domain review links.
+- **Document Verification (`/verifications/[id]`)**: Official Moroccan document canvas (Modèle J, CIN), 4-point statutory checklist, multi-file inspection, and resolution email launcher.
+- **Transmission Queue (`/late-documents`)**: ANRT notice list regularizations and bulk ZIP downloads for SRS/ANRT.
+- **Ticket Portal (`/tickets`)**: Standardized resolution email templates with automated CC (`y.berrada@hostino.com`) and fixed signature.
+- **Tasks (`/tasks`)**: Daily compliance operations and reviewer task lists.
+
+---
+
+## 🛠️ Getting Started
+
+```bash
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
+
+# Build for production
+npm run build
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+---
 
-## 🚀 Project Structure
+© 2026 Hostino.ma — All rights reserved.
 
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
-```
-
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

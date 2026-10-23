@@ -1,0 +1,243 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import { mockTickets } from '../../data/mockData';
+import { timeAgo } from '../../lib/dateUtils';
+import { 
+  LifeBuoy, 
+  Search, 
+  Filter, 
+  Plus, 
+  MessageSquare, 
+  Clock, 
+  User, 
+  ShieldAlert, 
+  Send, 
+  Paperclip,
+  CheckCircle2,
+  XCircle,
+  Tag,
+  Check,
+  AlertCircle,
+  RotateCcw,
+  X,
+  ExternalLink,
+  Mail,
+  ArrowRight,
+  Globe
+} from '@lucide/astro';
+
+const openTicketsCount = mockTickets.filter(t => t.status === 'open').length;
+const closedTicketsCount = mockTickets.filter(t => t.status === 'closed').length;
+---
+
+<AppLayout 
+  title="Tickets Portal" 
+  subtitle="Direct email support and compliance resolution for ANRT domain registrations"
+  currentPath="/tickets"
+>
+  <div class="space-y-6">
+    
+    <!-- Header Status Tabs, Search & Creation Controls -->
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <!-- Status Filter Tabs: All, Open, Closed -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1" id="ticket-status-tabs">
+        <button 
+          class="tab-btn active rounded-xl bg-[#203F5B] px-4 py-2 text-xs font-bold text-white shadow-xs transition-all cursor-pointer" 
+          data-status="all"
+        >
+          All Conversations ({mockTickets.length})
+        </button>
+        <button 
+          class="tab-btn inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 transition-all cursor-pointer" 
+          data-status="open"
+        >
+          <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Open ({openTicketsCount})</span>
+        </button>
+        <button 
+          class="tab-btn inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 transition-all cursor-pointer" 
+          data-status="closed"
+        >
+          <CheckCircle2 class="h-3.5 w-3.5 text-slate-500" />
+          <span>Closed ({closedTicketsCount})</span>
+        </button>
+      </div>
+
+      <!-- Quick Search & Dedicated New Ticket Link -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="relative w-full sm:w-72">
+          <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            id="ticket-search"
+            type="text"
+            placeholder="Search domain, client, subject..."
+            class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-4 text-xs font-medium text-slate-900 shadow-xs focus:border-[#00BD78] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          />
+        </div>
+
+        <a
+          href="/tickets/new"
+          class="inline-flex items-center gap-2 rounded-xl bg-[#00BD78] px-4 py-2 text-xs font-bold text-white hover:bg-[#00a86b] shadow-md shadow-[#00BD78]/25 transition-all cursor-pointer"
+        >
+          <Plus class="h-4 w-4 text-white" />
+          <span>Compose New Ticket</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Conversations Inbox Header & Count -->
+    <div class="flex items-center justify-between px-1 pt-1">
+      <p class="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200" id="inbox-count-label">
+        Conversations Inbox ({mockTickets.length})
+      </p>
+     </div>
+
+    <!-- Standalone Big Conversation Cards with Generous Spacing -->
+    <div class="space-y-5" id="tickets-list">
+      {mockTickets.map((ticket) => {
+        const isOpen = ticket.status === 'open';
+        return (
+          <a
+            href={`/tickets/${ticket.id}`}
+            class="ticket-item block rounded-3xl border border-slate-200/90 bg-white p-7 shadow-xs hover:shadow-lg hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700/60 transition-all duration-200 group cursor-pointer"
+            data-id={ticket.id}
+            data-ticket-number={ticket.ticketNumber}
+            data-subject={ticket.subject}
+            data-client={ticket.clientName}
+            data-email={ticket.clientEmail}
+            data-domain={ticket.domainName || ''}
+            data-status={ticket.status}
+            data-snippet={ticket.lastMessageSnippet}
+            data-time={ticket.updatedAt}
+          >
+            <div class="space-y-4">
+              <!-- Top Metadata Header: ID, Status, Domain & Last Updated -->
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <span class="font-mono text-xs font-black text-[#203F5B] dark:text-[#00BD78] bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-lg">
+                    {ticket.ticketNumber}
+                  </span>
+
+                  <!-- Open/Closed Status Pill -->
+                  {isOpen ? (
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-800 uppercase tracking-wider border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+                      <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                      Open
+                    </span>
+                  ) : (
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600 uppercase tracking-wider border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
+                      <CheckCircle2 class="h-3 w-3 text-slate-500" />
+                      Closed
+                    </span>
+                  )}
+
+                  {ticket.domainName && (
+                    <span class="font-mono text-xs font-bold text-[#203F5B] dark:text-[#00BD78] flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1 border border-slate-200/70 dark:bg-slate-800/80 dark:border-slate-700">
+                      <Globe class="h-3.5 w-3.5 text-slate-400" />
+                      {ticket.domainName}
+                    </span>
+                  )}
+                </div>
+
+                <div class="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+                  <Clock class="h-3.5 w-3.5 text-slate-400" />
+                  <span>Last updated: <strong class="text-slate-700 dark:text-slate-300 font-semibold">{ticket.updatedAt}</strong></span>
+                </div>
+              </div>
+
+              <!-- Middle Section: Prominent Subject & Readable Message Snippet -->
+              <div class="space-y-1.5">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-[#00BD78] transition-colors leading-snug">
+                  {ticket.subject}
+                </h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
+                  {ticket.lastMessageSnippet}
+                </p>
+              </div>
+
+              <!-- Bottom Footer: Registrant Info & Action Button -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <div class="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300">
+                  <div class="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                    <User class="h-3.5 w-3.5" />
+                  </div>
+                  <div>
+                    <span class="font-bold text-slate-900 dark:text-white">{ticket.clientName}</span>
+                    <span class="text-slate-400 ml-1.5 font-mono text-[11px]">&lt;{ticket.clientEmail}&gt;</span>
+                  </div>
+                </div>
+
+                <div class="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-2 text-xs font-bold text-[#203F5B] group-hover:bg-[#00BD78] group-hover:text-[#203F5B] border border-slate-200/80 group-hover:border-transparent dark:bg-slate-800 dark:text-slate-200 dark:group-hover:bg-[#00BD78] dark:group-hover:text-[#203F5B] transition-all shadow-2xs self-end sm:self-center">
+                  <MessageSquare class="h-3.5 w-3.5" />
+                  <span>Open Ticket</span>
+                  <ArrowRight class="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </div>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+
+  </div>
+</AppLayout>
+
+<script>
+  let activeStatusFilter = 'all';
+  let searchQuery = '';
+
+  const statusTabs = document.querySelectorAll('#ticket-status-tabs .tab-btn');
+  const searchInput = document.getElementById('ticket-search') as HTMLInputElement | null;
+  const inboxCountLabel = document.getElementById('inbox-count-label');
+
+  function applyFilters() {
+    const items = document.querySelectorAll('.ticket-item');
+    let visibleCount = 0;
+
+    items.forEach((item) => {
+      const el = item as HTMLElement;
+      const status = el.getAttribute('data-status') || '';
+      const subject = (el.getAttribute('data-subject') || '').toLowerCase();
+      const client = (el.getAttribute('data-client') || '').toLowerCase();
+      const domain = (el.getAttribute('data-domain') || '').toLowerCase();
+      const id = (el.getAttribute('data-ticket-number') || '').toLowerCase();
+
+      const matchesStatus = activeStatusFilter === 'all' || status === activeStatusFilter;
+      const matchesSearch = searchQuery === '' || 
+        subject.includes(searchQuery) || 
+        client.includes(searchQuery) || 
+        domain.includes(searchQuery) || 
+        id.includes(searchQuery);
+
+      if (matchesStatus && matchesSearch) {
+        el.style.display = '';
+        visibleCount++;
+      } else {
+        el.style.display = 'none';
+      }
+    });
+
+    if (inboxCountLabel) {
+      inboxCountLabel.textContent = `Conversations Inbox (${visibleCount})`;
+    }
+  }
+
+  statusTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      statusTabs.forEach(t => {
+        t.classList.remove('bg-[#203F5B]', 'text-white', 'shadow-xs');
+        t.classList.add('bg-white', 'text-slate-700', 'dark:bg-slate-900', 'dark:text-slate-300');
+      });
+      tab.classList.remove('bg-white', 'text-slate-700', 'dark:bg-slate-900', 'dark:text-slate-300');
+      tab.classList.add('bg-[#203F5B]', 'text-white', 'shadow-xs');
+
+      activeStatusFilter = tab.getAttribute('data-status') || 'all';
+      applyFilters();
+    });
+  });
+
+  searchInput?.addEventListener('input', () => {
+    searchQuery = searchInput.value.toLowerCase().trim();
+    applyFilters();
+  });
+</script>

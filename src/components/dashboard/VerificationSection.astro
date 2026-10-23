@@ -1,0 +1,190 @@
+---
+import { 
+  Clock, 
+  CheckCircle2, 
+  XCircle, 
+  Users, 
+  ShieldCheck, 
+  ArrowRight, 
+  ExternalLink,
+  Eye,
+  Building,
+  User,
+  FileSpreadsheet
+} from '@lucide/astro';
+import VerificationBadge from '../common/VerificationBadge.astro';
+import { mockVerifications } from '../../data/mockData';
+import { timeAgo } from '../../lib/dateUtils';
+
+interface Props {
+  underReviewCount: number;
+  approvedCount: number;
+  rejectedCount: number;
+  totalClientsCount: number;
+}
+
+const { underReviewCount, approvedCount, rejectedCount, totalClientsCount } = Astro.props;
+---
+
+<div class="space-y-6">
+  <!-- Clean Minimalist 4-Card Section -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
+    <!-- Under Review Card -->
+    <a 
+      href="/verifications?status=under_review"
+      class="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:border-amber-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 flex flex-col justify-between h-full"
+    >
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Under Review</p>
+          <h3 class="mt-1.5 text-3xl font-black text-slate-900 dark:text-white">{underReviewCount}</h3>
+        </div>
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 flex-shrink-0">
+          <Clock class="h-5 w-5" />
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800 text-xs font-semibold text-slate-500 group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
+        <span>Process Review Queue</span>
+        <ArrowRight class="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+      </div>
+    </a>
+
+    <!-- Approved Card -->
+    <a 
+      href="/verifications?status=approved"
+      class="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:border-[#00BD78] hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 flex flex-col justify-between h-full"
+    >
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Approved</p>
+          <h3 class="mt-1.5 text-3xl font-black text-slate-900 dark:text-white">{approvedCount.toLocaleString()}</h3>
+        </div>
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#00BD78] dark:bg-emerald-950/40 dark:text-emerald-400 flex-shrink-0">
+          <CheckCircle2 class="h-5 w-5" />
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800 text-xs font-semibold text-slate-500 group-hover:text-[#00BD78] dark:group-hover:text-emerald-400 transition-colors">
+        <span>View Approved List</span>
+        <ArrowRight class="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+      </div>
+    </a>
+
+    <!-- Rejected Card -->
+    <a 
+      href="/verifications?status=rejected"
+      class="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:border-rose-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 flex flex-col justify-between h-full"
+    >
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rejected</p>
+          <h3 class="mt-1.5 text-3xl font-black text-slate-900 dark:text-white">{rejectedCount}</h3>
+        </div>
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 flex-shrink-0">
+          <XCircle class="h-5 w-5" />
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800 text-xs font-semibold text-slate-500 group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors">
+        <span>View Rejections</span>
+        <ArrowRight class="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+      </div>
+    </a>
+
+    <!-- NDD Progress / Total Clients Card -->
+    <a 
+      href="/domains"
+      class="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:border-slate-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 flex flex-col justify-between h-full"
+    >
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">NDD Progress</p>
+          <h3 class="mt-1.5 text-3xl font-black text-slate-900 dark:text-white">{totalClientsCount.toLocaleString()}</h3>
+        </div>
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[#203F5B] dark:bg-slate-800 dark:text-slate-300 flex-shrink-0">
+          <FileSpreadsheet class="h-5 w-5" />
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800 text-xs font-semibold text-slate-500 group-hover:text-[#203F5B] dark:group-hover:text-white transition-colors">
+        <span>Explore Pipeline</span>
+        <ArrowRight class="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+      </div>
+    </a>
+  </div>
+
+  <!-- Clean Verification Queue Table -->
+  <div class="rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden dark:bg-slate-900 dark:border-slate-800">
+    <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <div class="flex items-center gap-2.5">
+        <ShieldCheck class="h-5 w-5 text-[#203F5B] dark:text-[#00BD78]" />
+        <h3 class="text-sm font-bold text-[#203F5B] dark:text-white">Review Queue (Recent Submissions)</h3>
+      </div>
+      <a 
+        href="/verifications"
+        class="inline-flex items-center gap-1.5 text-xs font-bold text-[#203F5B] hover:text-[#00BD78] transition-colors"
+      >
+        <span>View Full Queue ({mockVerifications.length})</span>
+        <ArrowRight class="h-3.5 w-3.5" />
+      </a>
+    </div>
+
+    <!-- Minimal Table -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 dark:bg-slate-800/50 dark:text-slate-400 dark:border-slate-800">
+          <tr>
+            <th class="px-6 py-3.5">Domain Name</th>
+            <th class="px-6 py-3.5">Registrant Contact</th>
+            <th class="px-6 py-3.5">Document Type</th>
+            <th class="px-6 py-3.5">Uploaded</th>
+            <th class="px-6 py-3.5">Status</th>
+            <th class="px-6 py-3.5 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 font-medium dark:divide-slate-800">
+          {mockVerifications.slice(0, 4).map((item) => (
+            <tr class="hover:bg-slate-50/80 transition-colors dark:hover:bg-slate-800/40">
+              <td class="px-6 py-3.5">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-[#203F5B] text-sm dark:text-white">{item.domainName}</span>
+                  <a href={`https://${item.domainName}`} target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-[#00BD78] transition-colors" title={`Visit https://${item.domainName}`}>
+                    <ExternalLink class="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </td>
+              <td class="px-6 py-3.5">
+                <div class="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                  {item.clientType === 'company' ? (
+                    <Building class="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  ) : (
+                    <User class="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  )}
+                  <span>{item.clientName}</span>
+                </div>
+              </td>
+              <td class="px-6 py-3.5">
+                <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  {item.documentType === 'CIN' ? 'CIN (Identity)' : item.documentType === 'RC' ? 'RC (Register)' : item.documentType}
+                </span>
+              </td>
+              <td class="px-6 py-3.5 text-slate-500 dark:text-slate-400">
+                {timeAgo(item.uploadedAt)}
+              </td>
+              <td class="px-6 py-3.5">
+                <VerificationBadge status={item.status} />
+              </td>
+              <td class="px-6 py-3.5 text-right">
+                <a
+                  href={`/verifications/${item.id}`}
+                  class="inline-flex items-center gap-1 rounded-lg bg-[#00BD78] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#00a86b] shadow-2xs shadow-[#00BD78]/20 transition-all"
+                  title={`Inspect verification canvas for ${item.domainName}`}
+                >
+                  <Eye class="h-3.5 w-3.5 text-white" />
+                  <span>Review</span>
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

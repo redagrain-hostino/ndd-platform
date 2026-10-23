@@ -1,0 +1,273 @@
+---
+import { TrendingUp, ArrowUpRight } from '@lucide/astro';
+import type { DailyRegistrationPoint } from '../../types';
+
+interface Props {
+  dailyData: DailyRegistrationPoint[];
+  totalThisMonth: number;
+  totalLastMonth: number;
+  growthPercentage: number;
+}
+
+const { dailyData, totalThisMonth, totalLastMonth, growthPercentage } = Astro.props;
+
+// SVG Dimensions
+const width = 800;
+const height = 240;
+const paddingX = 35;
+const paddingY = 25;
+const chartWidth = width - paddingX * 2;
+const chartHeight = height - paddingY * 2;
+
+const maxVal = Math.max(
+  ...dailyData.map((d) => Math.max(d.thisMonth, d.lastMonth)),
+  140
+);
+
+const getX = (index: number) => paddingX + (index / (dailyData.length - 1)) * chartWidth;
+const getY = (val: number) => height - paddingY - (val / maxVal) * chartHeight;
+
+const thisMonthCoords = dailyData.map((d, i) => ({ x: getX(i), y: getY(d.thisMonth) }));
+const lastMonthCoords = dailyData.map((d, i) => ({ x: getX(i), y: getY(d.lastMonth) }));
+
+// Smooth cubic bezier path generator
+function getSmoothPath(points: { x: number; y: number }[]): string {
+  if (points.length === 0) return '';
+  let d = `M ${points[0].x},${points[0].y}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i === 0 ? 0 : i - 1];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[i + 2] || p2;
+
+    const cp1x = p1.x + (p2.x - p0.x) / 5;
+    const cp1y = p1.y + (p2.y - p0.y) / 5;
+    const cp2x = p2.x - (p3.x - p1.x) / 5;
+    const cp2y = p2.y - (p3.y - p1.y) / 5;
+
+    d += ` C ${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+const thisMonthSmoothLine = getSmoothPath(thisMonthCoords);
+const thisMonthSmoothArea = `${thisMonthSmoothLine} L ${getX(dailyData.length - 1)},${height - paddingY} L ${getX(0)},${height - paddingY} Z`;
+
+const lastMonthSmoothLine = getSmoothPath(lastMonthCoords);
+
+// 3 Simple Grid Levels
+const gridSteps = [0, 50, 100, 140];
+---
+
+<div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+  <!-- Minimal Header & Legend -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="text-base font-bold text-[#203F5B] dark:text-white">
+        Domain Registrations
+      </h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Monthly comparison: This month vs. Last month</p>
+    </div>
+
+    <!-- Simple Legend & KPIs -->
+    <div class="flex items-center gap-5 text-xs">
+      <!-- This Month Legend -->
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-[#00BD78]"></span>
+        <span class="text-slate-600 dark:text-slate-300 font-medium">This Month:</span>
+        <strong class="font-bold text-[#203F5B] dark:text-white">{totalThisMonth.toLocaleString()}</strong>
+      </div>
+
+      <!-- Last Month Legend -->
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-[#203F5B] dark:bg-slate-400"></span>
+        <span class="text-slate-600 dark:text-slate-300 font-medium">Last Month:</span>
+        <strong class="font-bold text-[#203F5B] dark:text-white">{totalLastMonth.toLocaleString()}</strong>
+      </div>
+
+      <!-- Growth Tag -->
+      <span class="inline-flex items-center gap-1 rounded-full bg-[#00BD78]/15 px-2.5 py-0.5 text-xs font-bold text-[#00BD78] border border-[#00BD78]/30 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">
+        <TrendingUp class="h-3 w-3" />
+        +{growthPercentage}%
+      </span>
+    </div>
+  </div>
+
+  <!-- Smooth Minimal SVG Graph Area -->
+  <div class="relative mt-4 w-full" id="registration-chart-container">
+    <svg 
+      viewBox={`0 0 ${width} ${height}`} 
+      class="w-full h-auto overflow-visible"
+      aria-label="Domain registrations comparison chart"
+    >
+      <defs>
+        <!-- Clean Soft Gradient (#00BD78) -->
+        <linearGradient id="cleanGreenGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#00BD78" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="#00BD78" stop-opacity="0.0" />
+        </linearGradient>
+      </defs>
+
+      <!-- Horizontal Grid Lines -->
+      {gridSteps.map((val) => {
+        const y = getY(val);
+        return (
+          <g>
+            <line 
+              x1={paddingX} 
+              y1={y} 
+              x2={width - paddingX} 
+              y2={y} 
+              stroke="#203F5B" 
+              stroke-opacity="0.08"
+              stroke-dasharray="4 4"
+              stroke-width="1"
+            />
+            <text 
+              x={paddingX - 8} 
+              y={y + 3.5} 
+              text-anchor="end" 
+              fill="#203F5B"
+              fill-opacity="0.5"
+              class="text-[10px] font-mono"
+            >
+              {val}
+            </text>
+          </g>
+        );
+      })}
+
+      <!-- X-Axis Labels (Day 1, 10, 20, 30) -->
+      {[1, 10, 20, 30].map((dayNum) => {
+        const idx = dayNum - 1;
+        const x = getX(idx);
+        return (
+          <text
+            x={x}
+            y={height - paddingY + 16}
+            text-anchor="middle"
+            fill="#203F5B"
+            fill-opacity="0.6"
+            class="text-[10px] font-mono font-medium"
+          >
+            Day {dayNum}
+          </text>
+        );
+      })}
+
+      <!-- Last Month Line (#203F5B) -->
+      <path
+        d={lastMonthSmoothLine}
+        fill="none"
+        stroke="#203F5B"
+        stroke-opacity="0.5"
+        stroke-width="2"
+        stroke-dasharray="3 3"
+      />
+
+      <!-- This Month Fill Area (#00BD78) -->
+      <path d={thisMonthSmoothArea} fill="url(#cleanGreenGrad)" />
+
+      <!-- This Month Smooth Line (#00BD78) -->
+      <path
+        d={thisMonthSmoothLine}
+        fill="none"
+        stroke="#00BD78"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+
+      <!-- Hover Guide Line (Shared, updated on mousemove) -->
+      <line
+        id="chart-hover-line"
+        x1="0"
+        y1={paddingY}
+        x2="0"
+        y2={height - paddingY}
+        stroke="#00BD78"
+        stroke-width="1.5"
+        stroke-dasharray="2 2"
+        class="opacity-0 transition-opacity pointer-events-none"
+      />
+
+      <!-- Hover Target Invisible Columns -->
+      {dailyData.map((d, i) => {
+        const cx = getX(i);
+        const colWidth = chartWidth / dailyData.length;
+        return (
+          <rect
+            x={cx - colWidth / 2}
+            y={paddingY}
+            width={colWidth}
+            height={height - paddingY * 2}
+            fill="transparent"
+            class="chart-hover-col cursor-pointer"
+            data-day={d.day}
+            data-this={d.thisMonth}
+            data-last={d.lastMonth}
+            data-x={cx}
+          />
+        );
+      })}
+    </svg>
+
+    <!-- Floating Clean Tooltip -->
+    <div
+      id="chart-tooltip"
+      class="pointer-events-none absolute hidden -translate-x-1/2 -translate-y-full rounded-xl border border-[#00BD78]/30 bg-[#203F5B] px-3.5 py-2 text-xs text-white shadow-xl transition-all duration-75"
+    >
+      <div id="tooltip-day" class="font-bold text-[#F8F8F8] pb-1 font-mono text-[11px] border-b border-white/10 mb-1"></div>
+      <div class="flex items-center gap-3">
+        <span class="text-[#00BD78] font-semibold">This: <strong id="tooltip-this" class="text-white font-mono"></strong></span>
+        <span class="text-slate-300">Last: <strong id="tooltip-last" class="text-[#F8F8F8] font-mono"></strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const container = document.getElementById('registration-chart-container');
+  const hoverLine = document.getElementById('chart-hover-line');
+  const tooltip = document.getElementById('chart-tooltip');
+  const tooltipDay = document.getElementById('tooltip-day');
+  const tooltipThis = document.getElementById('tooltip-this');
+  const tooltipLast = document.getElementById('tooltip-last');
+
+  if (container && hoverLine && tooltip) {
+    const cols = container.querySelectorAll('.chart-hover-col');
+
+    cols.forEach((col) => {
+      col.addEventListener('mouseenter', () => {
+        const target = col as HTMLElement;
+        const day = target.getAttribute('data-day');
+        const thisCount = target.getAttribute('data-this') || '0';
+        const lastCount = target.getAttribute('data-last') || '0';
+        const xPos = parseFloat(target.getAttribute('data-x') || '0');
+
+        hoverLine.setAttribute('x1', `${xPos}`);
+        hoverLine.setAttribute('x2', `${xPos}`);
+        hoverLine.classList.remove('opacity-0');
+        hoverLine.classList.add('opacity-100');
+
+        if (tooltipDay) tooltipDay.textContent = `Day ${day}`;
+        if (tooltipThis) tooltipThis.textContent = `${thisCount}`;
+        if (tooltipLast) tooltipLast.textContent = `${lastCount}`;
+
+        const rect = target.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const left = rect.left - containerRect.left + rect.width / 2;
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `15px`;
+        tooltip.classList.remove('hidden');
+      });
+
+      col.addEventListener('mouseleave', () => {
+        hoverLine.classList.add('opacity-0');
+        hoverLine.classList.remove('opacity-100');
+        tooltip.classList.add('hidden');
+      });
+    });
+  }
+</script>

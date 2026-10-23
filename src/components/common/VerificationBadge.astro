@@ -1,0 +1,96 @@
+---
+import type { ANRTComplianceStatus } from '../../types';
+
+interface Props {
+  status: ANRTComplianceStatus | 'warning' | 'urgent' | 'critical';
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}
+
+const { status, size = 'md', className = '' } = Astro.props;
+
+const configMap: Record<string, { label: string; bg: string; text: string; dot: string; border: string }> = {
+  approved: {
+    label: 'Approved',
+    bg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+    border: 'border-emerald-200 dark:border-emerald-800/60',
+    dot: 'bg-emerald-500',
+    text: 'text-emerald-700 dark:text-emerald-300'
+  },
+  under_review: {
+    label: 'Under Review',
+    bg: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+    border: 'border-amber-200 dark:border-amber-800/60',
+    dot: 'bg-amber-500 animate-pulse',
+    text: 'text-amber-800 dark:text-amber-300'
+  },
+  rejected: {
+    label: 'Rejected',
+    bg: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
+    border: 'border-rose-200 dark:border-rose-800/60',
+    dot: 'bg-rose-500',
+    text: 'text-rose-700 dark:text-rose-300'
+  },
+  late_submission: {
+    label: 'Late Submission',
+    bg: 'bg-orange-50 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
+    border: 'border-orange-200 dark:border-orange-800/60',
+    dot: 'bg-orange-500 animate-ping',
+    text: 'text-orange-800 dark:text-orange-300'
+  },
+  pending_document: {
+    label: 'Pending Upload',
+    bg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    border: 'border-slate-200 dark:border-slate-700',
+    dot: 'bg-slate-400',
+    text: 'text-slate-700 dark:text-slate-300'
+  },
+  suspended: {
+    label: 'Suspended by ANRT',
+    bg: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+    border: 'border-red-300 dark:border-red-800',
+    dot: 'bg-red-600',
+    text: 'text-red-800 dark:text-red-300'
+  },
+  critical: {
+    label: 'Critical (< 24h)',
+    bg: 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300',
+    border: 'border-red-300 dark:border-red-800',
+    dot: 'bg-red-600 animate-pulse',
+    text: 'text-red-700 dark:text-red-300'
+  },
+  urgent: {
+    label: 'Urgent (< 3 days)',
+    bg: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+    border: 'border-amber-300 dark:border-amber-800',
+    dot: 'bg-amber-600',
+    text: 'text-amber-800 dark:text-amber-300'
+  },
+  warning: {
+    label: 'Approaching Deadline',
+    bg: 'bg-yellow-50 text-yellow-800 dark:bg-yellow-950/50 dark:text-yellow-300',
+    border: 'border-yellow-200 dark:border-yellow-800',
+    dot: 'bg-yellow-500',
+    text: 'text-yellow-800 dark:text-yellow-300'
+  }
+};
+
+const current = configMap[status] || {
+  label: status,
+  bg: 'bg-slate-100 text-slate-700',
+  border: 'border-slate-200',
+  dot: 'bg-slate-400',
+  text: 'text-slate-700'
+};
+
+const sizeClasses = {
+  sm: 'text-xs px-2 py-0.5 gap-1.5',
+  md: 'text-xs font-medium px-2.5 py-1 gap-2',
+  lg: 'text-sm font-semibold px-3 py-1.5 gap-2.5'
+};
+---
+
+<span class={`inline-flex items-center rounded-full border ${current.bg} ${current.border} ${sizeClasses[size]} ${className}`}>
+  <span class={`h-1.5 w-1.5 rounded-full ${current.dot}`}></span>
+  <span>{current.label}</span>
+</span>

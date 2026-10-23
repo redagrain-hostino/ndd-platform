@@ -1,0 +1,427 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import VerificationBadge from '../../components/common/VerificationBadge.astro';
+import { mockVerifications, mockDashboardStats, mockNDDRecords } from '../../data/mockData';
+import { timeAgo } from '../../lib/dateUtils';
+import { 
+  ShieldCheck, 
+  Search, 
+  Filter, 
+  Eye, 
+  Check, 
+  X, 
+  Clock, 
+  FileText, 
+  ExternalLink, 
+  Download, 
+  AlertTriangle, 
+  Building, 
+  User,
+  FileSpreadsheet,
+  ArrowRight,
+  CheckCircle2,
+  XCircle,
+  Send,
+  LifeBuoy
+} from '@lucide/astro';
+
+const totalNDDs = mockNDDRecords.length;
+const lateDocsCount = mockDashboardStats.lateDocumentsCount || 32;
+const underReviewCount = mockDashboardStats.underReviewCount || 78;
+const approvedCount = mockDashboardStats.approvedCount || 1420;
+const rejectedCount = mockDashboardStats.rejectedCount || 45;
+const totalSubmissions = mockVerifications.length;
+---
+
+<AppLayout 
+  title="ANRT Document Verifications" 
+  subtitle="Review and validate CIN (Identity Cards) and RC (Registre de Commerce) for .ma domains"
+  currentPath="/verifications"
+>
+  <div class="space-y-6">
+    <!-- Quick Hub Banners to NDD Verification Progress & Late Documents -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <!-- Link to NDD Verification Progress -->
+      <a 
+        href="/domains"
+        class="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:border-emerald-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-900/80"
+      >
+        <div class="flex items-center gap-3.5">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-950/50 dark:text-emerald-400">
+            <FileSpreadsheet class="h-5 w-5" />
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                NDD Verification Progress (Excel Pipeline)
+              </span>
+              <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                {totalNDDs} NDDs
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Domain verification, SRS upload, and ANRT transmission
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 text-xs font-bold text-emerald-700 group-hover:translate-x-0.5 transition-transform dark:text-emerald-400 shrink-0 ml-2">
+          <span>Open Progress</span>
+          <ArrowRight class="h-4 w-4" />
+        </div>
+      </a>
+
+      <!-- Link to Transmission Queue Page -->
+      <a 
+        href="/late-documents"
+        class="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:border-blue-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-900/80"
+      >
+        <div class="flex items-center gap-3.5">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#203F5B] transition-colors group-hover:bg-[#203F5B] group-hover:text-white dark:bg-blue-950/50 dark:text-cyan-400">
+            <Send class="h-5 w-5" />
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                Transmission Queue
+              </span>
+              <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                {lateDocsCount} Ready
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Execute SRS & ANRT registry transmissions for validated documents
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 text-xs font-bold text-[#203F5B] group-hover:translate-x-0.5 transition-transform dark:text-cyan-400 shrink-0 ml-2">
+          <span>Queue</span>
+          <ArrowRight class="h-4 w-4" />
+        </div>
+      </a>
+    </div>
+
+    <!-- 4 Big Interactive Stat KPI Cards (Filter Triggers) -->
+    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4" id="verif-stat-cards">
+      <!-- All Submissions Card -->
+      <button
+        type="button"
+        class="tab-btn active group flex flex-col justify-between rounded-2xl border-2 border-[#203F5B] bg-white p-4.5 text-left shadow-xs transition-all hover:shadow-md dark:border-blue-400 dark:bg-slate-900 cursor-pointer"
+        data-filter="all"
+      >
+        <div class="flex items-center justify-between w-full">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">All Submissions</p>
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <ShieldCheck class="h-5 w-5 text-[#203F5B] dark:text-[#00BD78]" />
+          </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between w-full">
+          <p class="text-3xl font-black text-slate-900 dark:text-white">
+            {totalSubmissions}
+          </p>
+          <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            Total Pool
+          </span>
+        </div>
+      </button>
+
+      <!-- Under Review Card -->
+      <button
+        type="button"
+        class="tab-btn group flex flex-col justify-between rounded-2xl border-2 border-transparent bg-white p-4.5 text-left shadow-xs transition-all hover:border-amber-400 hover:shadow-md dark:bg-slate-900 cursor-pointer opacity-80 hover:opacity-100"
+        data-filter="under_review"
+      >
+        <div class="flex items-center justify-between w-full">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-400">Under Review</p>
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+            <Clock class="h-5 w-5" />
+          </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between w-full">
+          <p class="text-3xl font-black text-amber-800 dark:text-amber-300">
+            {underReviewCount}
+          </p>
+          <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+            Needs Check
+          </span>
+        </div>
+      </button>
+
+      <!-- Approved Card -->
+      <button
+        type="button"
+        class="tab-btn group flex flex-col justify-between rounded-2xl border-2 border-transparent bg-white p-4.5 text-left shadow-xs transition-all hover:border-emerald-400 hover:shadow-md dark:bg-slate-900 cursor-pointer opacity-80 hover:opacity-100"
+        data-filter="approved"
+      >
+        <div class="flex items-center justify-between w-full">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">Approved</p>
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+            <CheckCircle2 class="h-5 w-5 text-emerald-600" />
+          </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between w-full">
+          <p class="text-3xl font-black text-emerald-800 dark:text-emerald-300">
+            {approvedCount.toLocaleString()}
+          </p>
+          <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+            Validated
+          </span>
+        </div>
+      </button>
+
+      <!-- Rejected Card -->
+      <button
+        type="button"
+        class="tab-btn group flex flex-col justify-between rounded-2xl border-2 border-transparent bg-white p-4.5 text-left shadow-xs transition-all hover:border-rose-400 hover:shadow-md dark:bg-slate-900 cursor-pointer opacity-80 hover:opacity-100"
+        data-filter="rejected"
+      >
+        <div class="flex items-center justify-between w-full">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-rose-800 dark:text-rose-400">Rejected</p>
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+            <XCircle class="h-5 w-5 text-rose-600" />
+          </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between w-full">
+          <p class="text-3xl font-black text-rose-800 dark:text-rose-300">
+            {rejectedCount}
+          </p>
+          <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+            Dispatched
+          </span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Search and Controls Row -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+      <div class="relative w-full sm:w-80">
+        <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          id="verif-search"
+          type="text"
+          placeholder="Search domain or registrant..."
+          class="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-4 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+        />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-mono font-bold text-slate-500 dark:text-slate-400" id="table-row-count">
+          Showing {totalSubmissions} submissions
+        </span>
+      </div>
+    </div>
+
+    <!-- Verifications Table -->
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs" id="verif-table">
+          <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800/60 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
+            <tr>
+              <th class="px-6 py-3.5">Domain Name</th>
+              <th class="px-6 py-3.5">Client & Type</th>
+              <th class="px-6 py-3.5">Document Type</th>
+              <th class="px-6 py-3.5">Uploaded</th>
+              <th class="px-6 py-3.5">Status</th>
+              <th class="px-6 py-3.5 text-right">Review Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+            {mockVerifications.map((item) => (
+              <tr 
+                class="verif-row hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                data-status={item.status}
+                data-domain={item.domainName.toLowerCase()}
+                data-client={item.clientName.toLowerCase()}
+              >
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-slate-900 dark:text-white text-sm">{item.domainName}</span>
+                    <a href={`https://${item.domainName}`} target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-blue-500">
+                      <ExternalLink class="h-3 w-3" />
+                    </a>
+                  </div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                    {item.clientType === 'company' ? (
+                      <Building class="h-3.5 w-3.5 text-slate-500" />
+                    ) : (
+                      <User class="h-3.5 w-3.5 text-slate-500" />
+                    )}
+                    <span>{item.clientName}</span>
+                  </div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      {item.documentType === 'CIN' ? 'CIN (Identity Card)' : item.documentType === 'RC' ? 'RC (Commercial Register)' : item.documentType}
+                    </span>
+                    {item.documents && item.documents.length > 1 && (
+                      <span class="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" title={`${item.documents.length} files uploaded`}>
+                        {item.documents.length} files
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td class="px-6 py-4 text-slate-600 dark:text-slate-300 font-medium">
+                  {timeAgo(item.uploadedAt)}
+                </td>
+                <td class="px-6 py-4">
+                  <VerificationBadge status={item.status} />
+                  {item.rejectionReason && (
+                    <p class="mt-1 text-[11px] text-rose-600 dark:text-rose-400 max-w-xs leading-tight">
+                      {item.rejectionReason}
+                    </p>
+                  )}
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <div class="flex items-center justify-end gap-1.5">
+                    {item.status === 'rejected' && (
+                      <a 
+                        href={`/verifications/${item.id}#rejection-alert-banner`}
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300 transition-all"
+                        title={`Open resolution ticket for ${item.domainName}`}
+                      >
+                        <LifeBuoy class="h-3.5 w-3.5" />
+                        <span>Ticket</span>
+                      </a>
+                    )}
+                    <a 
+                      href={`/verifications/${item.id}`}
+                      class="inline-flex items-center gap-1.5 rounded-xl bg-[#00BD78] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#00a86b] shadow-xs shadow-[#00BD78]/20 transition-all"
+                      title={`Open ${item.domainName} review workspace`}
+                    >
+                      <Eye class="h-3.5 w-3.5 text-white" />
+                      <span>Review</span>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</AppLayout>
+
+<script>
+  // Tab & Search filtering
+  const tabs = document.querySelectorAll('.tab-btn');
+  const rows = document.querySelectorAll('.verif-row');
+  const searchInput = document.getElementById('verif-search') as HTMLInputElement | null;
+  const rowCountEl = document.getElementById('table-row-count');
+  let currentFilter = 'all';
+
+  function applyFilters() {
+    const query = searchInput?.value.toLowerCase().trim() || '';
+    let visibleCount = 0;
+
+    rows.forEach(r => {
+      const row = r as HTMLElement;
+      const status = row.getAttribute('data-status') || '';
+      const domain = row.getAttribute('data-domain') || '';
+      const client = row.getAttribute('data-client') || '';
+
+      const matchesStatus = currentFilter === 'all' || status === currentFilter;
+      const matchesSearch = query === '' || domain.includes(query) || client.includes(query);
+
+      if (matchesStatus && matchesSearch) {
+        row.style.display = '';
+        visibleCount++;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    if (rowCountEl) {
+      rowCountEl.textContent = `Showing ${visibleCount} submissions`;
+    }
+  }
+
+  function setActiveTab(filterValue: string) {
+    currentFilter = filterValue;
+    tabs.forEach(t => {
+      const isSelected = t.getAttribute('data-filter') === filterValue;
+      if (isSelected) {
+        t.classList.remove('border-transparent', 'opacity-80');
+        t.classList.add('border-[#203F5B]', 'ring-2', 'ring-[#203F5B]/15', 'shadow-md', 'opacity-100');
+      } else {
+        t.classList.remove('border-[#203F5B]', 'ring-2', 'ring-[#203F5B]/15', 'shadow-md', 'opacity-100');
+        t.classList.add('border-transparent', 'opacity-80');
+      }
+    });
+    applyFilters();
+  }
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const filter = tab.getAttribute('data-filter') || 'all';
+      setActiveTab(filter);
+    });
+  });
+
+  searchInput?.addEventListener('input', applyFilters);
+
+  // Sync with central NDD store
+  const STORAGE_KEY = 'ndd_platform_sync_store_v1';
+  function normalizeDomain(d: string): string {
+    if (!d) return '';
+    return d.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  }
+
+  function syncVerificationsFromStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const all = JSON.parse(raw);
+
+      rows.forEach(r => {
+        const row = r as HTMLElement;
+        const domain = normalizeDomain(row.getAttribute('data-domain') || '');
+        if (all[domain]) {
+          const st = all[domain].status;
+          let verifStatus = 'under_review';
+          if (st === 'Valid') verifStatus = 'approved';
+          else if (st === 'Invalid') verifStatus = 'rejected';
+          else if (st === 'No documents') verifStatus = 'pending_document';
+
+          row.setAttribute('data-status', verifStatus);
+          const badge = row.querySelector('.verification-badge, [class*="rounded-full"]');
+          if (badge) {
+            if (verifStatus === 'approved') {
+              badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300';
+              badge.innerHTML = '<svg class="h-3 w-3 text-[#00BD78]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span>Approved</span>';
+            } else if (verifStatus === 'rejected') {
+              badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300';
+              badge.innerHTML = '<svg class="h-3 w-3 text-rose-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>Rejected</span>';
+            }
+          }
+        }
+      });
+      applyFilters();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  // Initialize from URL query params (e.g. ?search=domain.ma or ?status=under_review)
+  window.addEventListener('DOMContentLoaded', () => {
+    syncVerificationsFromStore();
+    const params = new URLSearchParams(window.location.search);
+    const searchParam = params.get('search');
+    const statusParam = params.get('status');
+
+    if (searchParam && searchInput) {
+      searchInput.value = searchParam;
+    }
+
+    if (statusParam) {
+      setActiveTab(statusParam);
+    } else {
+      applyFilters();
+    }
+  });
+
+  window.addEventListener('storage', syncVerificationsFromStore);
+  window.addEventListener('ndd-state-synced', syncVerificationsFromStore);
+</script>

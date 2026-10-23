@@ -1,0 +1,1243 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import { mockTasks, mockTeamMembers } from '../../data/mockData';
+import { 
+  Plus, 
+  Search, 
+  Check, 
+  Calendar, 
+  Globe, 
+  Users, 
+  ChevronDown, 
+  Sparkles, 
+  Paperclip, 
+  FileText, 
+  Download, 
+  X, 
+  Upload,
+  Trash2,
+  CheckCircle2,
+  Clock,
+  FileSpreadsheet
+} from '@lucide/astro';
+
+const pendingCount = mockTasks.filter(t => t.status !== 'completed').length;
+const completedCount = mockTasks.filter(t => t.status === 'completed').length;
+const urgentCount = mockTasks.filter(t => t.priority === 'urgent' && t.status !== 'completed').length;
+const myTasksCount = mockTasks.filter(t => (t.assignees || [t.assignedTo]).includes('Reda Grain') && t.status !== 'completed').length;
+const completionRate = Math.round((completedCount / (mockTasks.length || 1)) * 100);
+
+const sortedTasks = [...mockTasks].sort((a, b) => {
+  if (a.status === 'completed' && b.status !== 'completed') return 1;
+  if (a.status !== 'completed' && b.status === 'completed') return -1;
+  return 0;
+});
+
+const memberMeta: Record<string, { initials: string; bg: string; name: string; role: string }> = {
+  'Reda Grain': { initials: 'r', bg: 'bg-slate-800 text-slate-100', name: 'Reda Grain', role: 'Account Manager (You)' },
+  'Youssef Alami': { initials: 'y', bg: 'bg-slate-600 text-slate-100', name: 'Youssef Alami', role: 'Compliance Lead' },
+  'Fatima Bennani': { initials: 'f', bg: 'bg-zinc-700 text-zinc-100', name: 'Fatima Bennani', role: 'KYC Specialist' },
+  'Sara El Amrani': { initials: 's', bg: 'bg-slate-500 text-slate-100', name: 'Sara El Amrani', role: 'Registry Operations' },
+};
+---
+
+<AppLayout 
+  title="Tasks" 
+  subtitle="Daily compliance review checklist and multi-user team assignments"
+  currentPath="/tasks"
+>
+  <div class="mx-auto max-w-5xl space-y-8 pb-12">
+    
+    <!-- Apple-style Spacious Summary Metric Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <!-- 1. Progress Metric Card -->
+      <div class="rounded-3xl border border-slate-200/80 bg-white/95 p-5 sm:p-6 shadow-xs backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 flex flex-col justify-between transition-all hover:shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Progress</span>
+          <span class="text-xs font-bold text-[#00BD78]" id="widget-rate">{completionRate}%</span>
+        </div>
+        <div class="mt-4">
+          <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white" id="widget-progress-text">
+            {completedCount} <span class="text-xs sm:text-sm font-medium text-slate-400">/ {mockTasks.length} done</span>
+          </div>
+          <!-- Progress Bar -->
+          <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div 
+              id="widget-progress-bar"
+              class="h-full rounded-full bg-[#00BD78] transition-all duration-500 ease-out" 
+              style={`width: ${completionRate}%`}
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Pending Actions Card -->
+      <button 
+        type="button"
+        id="widget-pending-btn"
+        class="text-left rounded-3xl border border-slate-200/80 bg-white/95 p-5 sm:p-6 shadow-xs backdrop-blur-md hover:border-amber-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:hover:border-amber-700/60 transition-all cursor-pointer group flex flex-col justify-between"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pending</span>
+          <div class="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+            <Clock class="h-4 w-4" />
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors" id="widget-pending-count">
+            {pendingCount}
+          </div>
+          <p class="mt-1 text-xs text-slate-400 font-medium">Active compliance items</p>
+        </div>
+      </button>
+
+      <!-- 3. Urgent / KYC Action Card -->
+      <button 
+        type="button"
+        id="widget-urgent-btn"
+        class="text-left rounded-3xl border border-slate-200/80 bg-white/95 p-5 sm:p-6 shadow-xs backdrop-blur-md hover:border-red-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:hover:border-red-700/60 transition-all cursor-pointer group flex flex-col justify-between"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Urgent</span>
+          <span class="flex h-3 w-3 relative">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+          </span>
+        </div>
+        <div class="mt-4">
+          <div class="text-2xl sm:text-3xl font-extrabold text-red-600 dark:text-red-400" id="widget-urgent-count">
+            {urgentCount}
+          </div>
+          <p class="mt-1 text-xs text-slate-400 font-medium">Immediate 24-48h action</p>
+        </div>
+      </button>
+
+      <!-- 4. Assigned to Reda Grain (Me) Card -->
+      <button 
+        type="button"
+        id="widget-my-tasks-btn"
+        class="text-left rounded-3xl border border-slate-200/80 bg-white/95 p-5 sm:p-6 shadow-xs backdrop-blur-md hover:border-slate-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:hover:border-slate-600 transition-all cursor-pointer group flex flex-col justify-between"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">My Tasks</span>
+          <span class="flex h-6 w-6 items-center justify-center rounded-full text-[11px] lowercase font-bold bg-slate-800 text-slate-100 dark:bg-slate-200 dark:text-slate-900 shadow-2xs">
+            r
+          </span>
+        </div>
+        <div class="mt-4">
+          <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white group-hover:text-[#00BD78] transition-colors" id="widget-my-count">
+            {myTasksCount}
+          </div>
+          <p class="mt-1 text-xs text-slate-400 font-medium">Assigned to Reda</p>
+        </div>
+      </button>
+    </div>
+    
+    <!-- Apple-style Filter & Navigation Bar (Spacious with full search) -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <!-- Segmented Control Tabs (All, Pending, Completed) -->
+      <div class="inline-flex rounded-full bg-slate-200/70 p-1.5 backdrop-blur-md dark:bg-slate-800/80 shadow-inner" id="task-filter-tabs">
+        <button 
+          data-filter="all" 
+          class="filter-tab active rounded-full px-5 sm:px-6 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white transition-all cursor-pointer"
+        >
+          All <span class="ml-1 text-xs text-slate-400 font-normal" id="tab-all-count">({mockTasks.length})</span>
+        </button>
+        <button 
+          data-filter="pending" 
+          class="filter-tab rounded-full px-5 sm:px-6 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-all cursor-pointer"
+        >
+          Pending <span class="ml-1 text-xs font-bold text-amber-600 dark:text-amber-400" id="tab-pending-count">({pendingCount})</span>
+        </button>
+        <button 
+          data-filter="completed" 
+          class="filter-tab rounded-full px-5 sm:px-6 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-all cursor-pointer"
+        >
+          Completed <span class="ml-1 text-xs text-slate-400 font-normal" id="tab-completed-count">({completedCount})</span>
+        </button>
+      </div>
+
+      <!-- Spacious Search Bar -->
+      <div class="relative w-full sm:w-80">
+        <Search class="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <input
+          id="task-search"
+          type="text"
+          placeholder="Search tasks, domains, files..."
+          class="w-full rounded-full border border-slate-200/80 bg-white/95 py-2.5 pl-11 pr-10 text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 backdrop-blur-md shadow-xs focus:border-[#00BD78] focus:outline-none dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-white transition-all"
+        />
+        <button 
+          type="button" 
+          id="clear-search-btn" 
+          class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1"
+        >
+          <X class="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Team Member Avatar Filter Strip (Monochrome initials, spacious pills) -->
+    <div class="flex items-center gap-2.5 overflow-x-auto pb-1" id="assignee-avatar-filters">
+      <button
+        data-member="all"
+        class="member-pill active inline-flex items-center gap-2 rounded-full border border-slate-900 bg-slate-900 text-white px-4 py-1.5 text-xs sm:text-sm font-semibold dark:border-white dark:bg-white dark:text-slate-900 transition-all cursor-pointer whitespace-nowrap shadow-2xs"
+      >
+        <Users class="h-3.5 w-3.5" />
+        <span>All Team</span>
+      </button>
+
+      {mockTeamMembers.map((m) => {
+        const meta = memberMeta[m.name] || { initials: m.initials, bg: m.avatarColor };
+        const isMe = m.name === 'Reda Grain';
+        return (
+          <button
+            data-member={m.name}
+            class="member-pill inline-flex items-center gap-2.5 rounded-full border border-slate-200/80 bg-white/90 px-4 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap shadow-2xs"
+          >
+            <span class={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] lowercase font-bold shadow-2xs ${meta.bg}`}>
+              {meta.initials}
+            </span>
+            <span>{m.name}</span>
+            {isMe && (
+              <span class="text-xs text-slate-400 font-normal">
+                (You)
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+
+    <!-- Apple Reminders Floating Quick Add Bar (Spacious, Minimal, No Clunky Selects) -->
+    <div class="rounded-3xl border border-slate-200/80 bg-white/95 p-5 sm:p-6 shadow-xs backdrop-blur-md transition-all focus-within:border-[#00BD78]/50 focus-within:shadow-md dark:border-slate-800 dark:bg-slate-900/90">
+      <form id="quick-add-form" class="space-y-4">
+        <!-- Main Quick Input Line -->
+        <div class="flex flex-col sm:flex-row items-center gap-3.5">
+          <div class="relative flex-1 w-full flex items-center gap-3 px-1">
+            <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[#00BD78]/15 text-[#00BD78] shrink-0">
+              <Plus class="h-4.5 w-4.5" />
+            </div>
+            <input
+              id="quick-task-title"
+              type="text"
+              required
+              placeholder="Add new compliance task (e.g. Audit CIN & RC document verification)..."
+              class="w-full bg-transparent py-1.5 text-sm sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none dark:text-white"
+            />
+          </div>
+
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full sm:w-auto justify-end">
+            <!-- Multi-Assignee Toggle Group -->
+            <div class="flex items-center gap-1.5 bg-slate-100/90 dark:bg-slate-800/80 p-1.5 rounded-2xl" id="quick-assignee-group">
+              <span class="text-xs text-slate-400 px-1.5 font-medium hidden md:inline">Assign:</span>
+              {mockTeamMembers.map((m) => {
+                const isSelected = m.name === 'Reda Grain';
+                const meta = memberMeta[m.name] || { initials: m.initials, bg: 'bg-slate-800 text-white' };
+                return (
+                  <button
+                    type="button"
+                    data-name={m.name}
+                    class={`quick-member-toggle flex h-7 w-7 items-center justify-center rounded-xl text-[11px] font-bold lowercase transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-slate-800 text-white shadow-2xs dark:bg-slate-200 dark:text-slate-900'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-white/60 dark:text-slate-400 dark:hover:bg-slate-700'
+                    }`}
+                    title={`${m.name} (${isSelected ? 'Assigned' : 'Click to assign'})`}
+                  >
+                    {meta.initials}
+                  </button>
+                );
+              })}
+            </div>
+
+            <!-- Details Toggle Button -->
+            <button
+              type="button"
+              id="toggle-details-btn"
+              class="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-slate-50/80 hover:bg-slate-100 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 transition-all cursor-pointer shadow-2xs"
+              title="Toggle domain & document attachment details"
+            >
+              <Paperclip class="h-3.5 w-3.5 text-slate-400" />
+              <span>Details</span>
+              <ChevronDown class="h-3.5 w-3.5 text-slate-400 transition-transform duration-200" id="details-chevron" />
+            </button>
+
+            <button
+              type="submit"
+              class="rounded-2xl bg-[#00BD78] px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#00a86b] shadow-sm shadow-[#00BD78]/20 transition-all cursor-pointer whitespace-nowrap active:scale-95"
+            >
+              Add Task
+            </button>
+          </div>
+        </div>
+
+        <!-- Details Line: Domain & Large Spacious Document Upload Dropzone (Collapsible) -->
+        <div id="optional-details-panel" class="hidden border-t border-slate-100/90 pt-4 dark:border-slate-800/80 space-y-4 animate-fadeIn">
+          <!-- Domain Name Input -->
+          <div class="relative flex items-center">
+            <Globe class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              id="quick-task-domain"
+              placeholder="Associated domain name (optional, e.g. medinatransport.ma)..."
+              class="w-full rounded-2xl border border-slate-200/80 bg-slate-50/70 py-3 pl-11 pr-4 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#00BD78] focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-white"
+            />
+          </div>
+
+          <!-- Big Spacious Document Upload Dropzone Card -->
+          <div 
+            id="dropzone-card"
+            class="relative rounded-2xl border-2 border-dashed border-slate-200/90 bg-slate-50/60 hover:bg-slate-50 hover:border-[#00BD78]/70 dark:border-slate-700/80 dark:bg-slate-800/40 dark:hover:border-[#00BD78]/70 p-6 sm:p-7 text-center transition-all cursor-pointer group/dropzone"
+          >
+            <input 
+              type="file" 
+              id="quick-task-file-input" 
+              multiple 
+              accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xlsx" 
+              class="hidden" 
+            />
+            <label for="quick-task-file-input" class="cursor-pointer flex flex-col items-center justify-center">
+              <div class="flex h-13 w-13 items-center justify-center rounded-2xl bg-white text-[#00BD78] shadow-xs group-hover/dropzone:scale-105 group-hover/dropzone:bg-[#00BD78] group-hover/dropzone:text-white dark:bg-slate-800 transition-all">
+                <Upload class="h-6 w-6" />
+              </div>
+              <span class="mt-3.5 text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 group-hover/dropzone:text-[#00BD78] transition-colors">
+                Upload Documents (CIN, RC, Sheets)
+              </span>
+              <span class="mt-1 text-xs sm:text-sm text-slate-400">
+                Click to browse files or drag & drop documents here • PDF, PNG, JPG, DOC, XLSX
+              </span>
+            </label>
+
+            <!-- Uploaded Files Preview Chips Grid inside Dropzone -->
+            <div id="quick-uploaded-files-container" class="mt-4 flex flex-wrap items-center justify-center gap-2.5 empty:hidden"></div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Active Tasks Section -->
+    <div class="space-y-3.5" id="active-tasks-section">
+      <div class="flex items-center justify-between px-2">
+        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400 flex items-center gap-2.5">
+          <span>Active Tasks</span>
+          <span class="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300" id="section-pending-count">
+            {pendingCount}
+          </span>
+        </h2>
+      </div>
+
+      <!-- Active Task List Card -->
+      <div class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 shadow-xs backdrop-blur-md dark:border-slate-800/90 dark:bg-slate-900/90 divide-y divide-slate-100 dark:divide-slate-800/70" id="pending-task-list">
+        {sortedTasks.filter(t => t.status !== 'completed').map((task) => {
+          const taskAssignees = task.assignees || (task.assignedTo ? [task.assignedTo] : ['Reda Grain']);
+          const priorityDots: Record<string, { dot: string; label: string }> = {
+            urgent: { dot: 'bg-red-500 ring-2 ring-red-200 dark:ring-red-950', label: 'Urgent' },
+            high: { dot: 'bg-amber-500 ring-2 ring-amber-200 dark:ring-amber-950', label: 'High' },
+            medium: { dot: 'bg-blue-500 ring-2 ring-blue-200 dark:ring-blue-950', label: 'Medium' },
+            low: { dot: 'bg-slate-300 dark:bg-slate-600', label: 'Low' }
+          };
+          const pInfo = priorityDots[task.priority] || priorityDots.medium;
+          const hasAttachments = task.attachments && task.attachments.length > 0;
+
+          return (
+            <div 
+              class="task-row group flex flex-col gap-3 px-5 sm:px-6 py-4.5 sm:py-5 transition-all hover:bg-slate-50/70 dark:hover:bg-slate-800/40 cursor-default"
+              data-id={task.id}
+              data-status={task.status}
+              data-priority={task.priority}
+              data-assignees={JSON.stringify(taskAssignees)}
+              data-text={`${task.title} ${task.domainName || ''} ${(task.attachments || []).map(a => a.fileName).join(' ')} ${taskAssignees.join(' ')} ${task.description || ''}`.toLowerCase()}
+            >
+              <!-- Top Row: Checkbox + Title + Domain + Right Meta + Action Buttons -->
+              <div class="flex items-center justify-between gap-4">
+                <!-- Left: Checkbox & Title & Domain -->
+                <div class="flex items-center gap-4 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    class="task-check-btn flex h-6 w-6 sm:h-6.5 sm:w-6.5 shrink-0 items-center justify-center rounded-full border border-slate-300 hover:border-[#00BD78] hover:scale-105 text-transparent dark:border-slate-600 transition-all duration-200 cursor-pointer shadow-2xs"
+                    title="Mark as Done"
+                  >
+                    <Check class="h-3.5 w-3.5 stroke-[3] scale-0 transition-transform" />
+                  </button>
+
+                  <div class="min-w-0 flex-1 flex flex-wrap items-center gap-2.5">
+                    <span class="task-title text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-slate-100 transition-all">
+                      {task.title}
+                    </span>
+
+                    <!-- Domain Pill -->
+                    {task.domainName && (
+                      <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/90 border border-slate-200/70 dark:bg-slate-800 dark:border-slate-700 px-2.5 py-0.5 text-xs font-semibold text-[#0A3663] dark:text-slate-300 whitespace-nowrap">
+                        <Globe class="h-3 w-3 text-slate-400" />
+                        <span>{task.domainName}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <!-- Right: Multi-Assignee Avatars, Priority Dot, Due Date & Actions -->
+                <div class="flex items-center gap-3.5 shrink-0">
+                  <!-- Stacked Avatars Container with Gap Separation -->
+                  <div 
+                    class="task-assignees-stack flex items-center gap-2.5 py-1 px-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title={`Assigned to: ${taskAssignees.join(', ')}`}
+                  >
+                    <div class="flex items-center -space-x-2">
+                      {taskAssignees.slice(0, 3).map((assigneeName) => {
+                        const aMeta = memberMeta[assigneeName] || { initials: assigneeName.slice(0, 1).toLowerCase(), bg: 'bg-slate-600 text-white' };
+                        return (
+                          <span class={`flex h-6 w-6 sm:h-6.5 sm:w-6.5 items-center justify-center rounded-full text-[11px] lowercase font-bold ring-2 ring-white dark:ring-slate-900 shadow-2xs ${aMeta.bg}`}>
+                            {aMeta.initials}
+                          </span>
+                        );
+                      })}
+                      {taskAssignees.length > 3 && (
+                        <span class="flex h-6 w-6 sm:h-6.5 sm:w-6.5 items-center justify-center rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 ring-2 ring-white dark:ring-slate-900 shadow-2xs">
+                          +{taskAssignees.length - 3}
+                        </span>
+                      )}
+                    </div>
+                    <span class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hidden sm:inline">
+                      {taskAssignees.length === 1 ? taskAssignees[0] : `${taskAssignees.length} assigned`}
+                    </span>
+                  </div>
+
+                  <!-- Priority Indicator -->
+                  <span class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400" title={`Priority: ${pInfo.label}`}>
+                    <span class={`h-2.5 w-2.5 rounded-full ${pInfo.dot}`}></span>
+                    <span class="hidden md:inline capitalize font-medium">{task.priority}</span>
+                  </span>
+
+                  <!-- Due Date Badge -->
+                  {task.dueDate && (
+                    <span class="text-xs sm:text-sm font-medium text-slate-400 hidden sm:inline">
+                      {task.dueDate}
+                    </span>
+                  )}
+
+                  <!-- Quick Delete Action -->
+                  <button
+                    type="button"
+                    class="task-delete-btn opacity-0 group-hover:opacity-100 rounded-xl p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-all cursor-pointer"
+                    title="Delete task"
+                  >
+                    <Trash2 class="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- Attachments Strip -->
+              {hasAttachments && (
+                <div class="ml-10 flex flex-wrap items-center gap-2.5 pt-0.5">
+                  {task.attachments?.map((file) => (
+                    <button
+                      type="button"
+                      class="attachment-chip group/file inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-slate-100 hover:border-[#00BD78]/60 dark:border-slate-800 dark:bg-slate-800/80 dark:hover:bg-slate-700 px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 transition-all cursor-pointer shadow-2xs"
+                      data-file-name={file.fileName}
+                      data-file-size={file.fileSize}
+                    >
+                      <Paperclip class="h-3 w-3 text-slate-400 group-hover/file:text-[#00BD78] transition-colors" />
+                      <span class="truncate max-w-[160px] sm:max-w-[240px]">{file.fileName}</span>
+                      <span class="text-[10px] text-slate-400 font-normal">({file.fileSize})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+
+    <!-- Completed Tasks Section (Collapsible Accordion at Bottom) -->
+    <div class="space-y-3.5" id="completed-tasks-section">
+      <button 
+        type="button" 
+        id="toggle-completed-btn"
+        class="w-full flex items-center justify-between px-2 py-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer group"
+      >
+        <div class="flex items-center gap-2.5">
+          <ChevronDown class="h-4 w-4 transition-transform duration-200" id="completed-chevron" />
+          <span>Completed Tasks</span>
+          <span class="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400" id="section-completed-count">
+            {completedCount}
+          </span>
+        </div>
+        <span class="text-xs lowercase font-normal text-slate-400 group-hover:underline">
+          toggle view
+        </span>
+      </button>
+
+      <!-- Completed Task List Container -->
+      <div class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 shadow-xs backdrop-blur-md dark:border-slate-800/90 dark:bg-slate-900/90 divide-y divide-slate-100 dark:divide-slate-800/70" id="completed-task-list">
+        {sortedTasks.filter(t => t.status === 'completed').map((task) => {
+          const taskAssignees = task.assignees || (task.assignedTo ? [task.assignedTo] : ['Reda Grain']);
+          const hasAttachments = task.attachments && task.attachments.length > 0;
+
+          return (
+            <div 
+              class="task-row is-completed opacity-50 bg-slate-50/20 group flex flex-col gap-3 px-5 sm:px-6 py-4.5 sm:py-5 transition-all hover:bg-slate-50/70 dark:hover:bg-slate-800/40 cursor-default"
+              data-id={task.id}
+              data-status="completed"
+              data-priority={task.priority}
+              data-assignees={JSON.stringify(taskAssignees)}
+              data-text={`${task.title} ${task.domainName || ''} ${(task.attachments || []).map(a => a.fileName).join(' ')} ${taskAssignees.join(' ')} ${task.description || ''}`.toLowerCase()}
+            >
+              <!-- Top Row: Checkbox + Title + Domain + Right Meta -->
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-4 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    class="task-check-btn flex h-6 w-6 sm:h-6.5 sm:w-6.5 shrink-0 items-center justify-center rounded-full border border-[#00BD78] bg-[#00BD78] text-white shadow-xs transition-all duration-200 cursor-pointer"
+                    title="Mark as Pending"
+                  >
+                    <Check class="h-3.5 w-3.5 stroke-[3] scale-100 transition-transform" />
+                  </button>
+
+                  <div class="min-w-0 flex-1 flex flex-wrap items-center gap-2.5">
+                    <span class="task-title line-through text-slate-400 dark:text-slate-500 font-normal text-sm sm:text-[15px] transition-all">
+                      {task.title}
+                    </span>
+
+                    {task.domainName && (
+                      <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/90 border border-slate-200/60 dark:bg-slate-800 dark:border-slate-700 px-2.5 py-0.5 text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <Globe class="h-3 w-3 text-slate-400" />
+                        <span>{task.domainName}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3.5 shrink-0">
+                  <div 
+                    class="task-assignees-stack flex items-center gap-2.5 py-1 px-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title={`Assigned to: ${taskAssignees.join(', ')}`}
+                  >
+                    <div class="flex items-center -space-x-2">
+                      {taskAssignees.slice(0, 3).map((assigneeName) => {
+                        const aMeta = memberMeta[assigneeName] || { initials: assigneeName.slice(0, 1).toLowerCase(), bg: 'bg-slate-600 text-white' };
+                        return (
+                          <span class={`flex h-6 w-6 sm:h-6.5 sm:w-6.5 items-center justify-center rounded-full text-[11px] lowercase font-bold ring-2 ring-white dark:ring-slate-900 shadow-2xs ${aMeta.bg}`}>
+                            {aMeta.initials}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <span class="text-xs sm:text-sm font-medium text-slate-400 hidden sm:inline">
+                    Done
+                  </span>
+
+                  <!-- Quick Delete Action -->
+                  <button
+                    type="button"
+                    class="task-delete-btn opacity-0 group-hover:opacity-100 rounded-xl p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-all cursor-pointer"
+                    title="Delete task"
+                  >
+                    <Trash2 class="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- Attachments Strip -->
+              {hasAttachments && (
+                <div class="ml-10 flex flex-wrap items-center gap-2.5 pt-0.5">
+                  {task.attachments?.map((file) => (
+                    <button
+                      type="button"
+                      class="attachment-chip group/file inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/80 dark:hover:bg-slate-700 px-3 py-1 text-xs font-medium text-slate-500 transition-all cursor-pointer shadow-2xs"
+                      data-file-name={file.fileName}
+                      data-file-size={file.fileSize}
+                    >
+                      <Paperclip class="h-3 w-3 text-slate-400" />
+                      <span class="truncate max-w-[160px] sm:max-w-[240px]">{file.fileName}</span>
+                      <span class="text-[10px] text-slate-400">({file.fileSize})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden rounded-3xl border border-dashed border-slate-200 bg-white/80 p-12 text-center dark:border-slate-800 dark:bg-slate-900/80">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+        <Sparkles class="h-6 w-6" />
+      </div>
+      <p class="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">All caught up!</p>
+      <p class="mt-0.5 text-xs text-slate-400">No tasks found matching your active filter criteria.</p>
+    </div>
+
+  </div>
+
+  <!-- Document Preview Modal -->
+  <div id="doc-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fadeIn">
+    <div class="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+        <div class="flex items-center gap-3.5">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-[#00BD78] dark:bg-emerald-950/60">
+            <FileText class="h-5 w-5" />
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white" id="modal-file-name">Document Preview</h3>
+            <p class="text-xs text-slate-400" id="modal-file-size">1.4 MB • Verified ANRT Attachment</p>
+          </div>
+        </div>
+        <button type="button" id="close-doc-modal-btn" class="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer">
+          <X class="h-4 w-4" />
+        </button>
+      </div>
+
+      <!-- Modal Body (Simulated Document Viewer Card) -->
+      <div class="my-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-8 text-center dark:border-slate-800 dark:bg-slate-800/40">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-xs dark:bg-slate-800">
+          <FileSpreadsheet class="h-8 w-8 text-[#00BD78]" />
+        </div>
+        <p class="mt-3.5 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200" id="modal-preview-text">Document ready for download & verification audit.</p>
+        <p class="mt-1 text-xs text-slate-400">Official KYC Trade Register & Identity Card document archive.</p>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-end gap-3">
+        <button 
+          type="button" 
+          id="modal-cancel-btn"
+          class="rounded-2xl border border-slate-200 px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          Close
+        </button>
+        <button 
+          type="button" 
+          id="modal-download-btn"
+          class="inline-flex items-center gap-2 rounded-2xl bg-[#00BD78] px-5 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#00a86b] shadow-sm cursor-pointer"
+        >
+          <Download class="h-4 w-4" />
+          <span>Download Attachment</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification for Actions -->
+  <div id="action-toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-3 rounded-2xl bg-slate-900 px-5 py-3 text-xs sm:text-sm font-medium text-white shadow-xl backdrop-blur-md dark:bg-slate-100 dark:text-slate-900 animate-slideUp">
+    <CheckCircle2 class="h-4 w-4 text-[#00BD78]" id="toast-icon" />
+    <span id="toast-message">Task updated</span>
+  </div>
+</AppLayout>
+
+<script>
+  interface StagedFile {
+    name: string;
+    size: string;
+  }
+
+  let activeFilter = 'all';
+  let activeMember = 'all';
+  let searchTerm = '';
+  let stagedFiles: StagedFile[] = [];
+  let isCompletedSectionOpen = true;
+
+  const memberMeta: Record<string, { initials: string; bg: string }> = {
+    'Reda Grain': { initials: 'r', bg: 'bg-slate-800 text-slate-100' },
+    'Youssef Alami': { initials: 'y', bg: 'bg-slate-600 text-slate-100' },
+    'Fatima Bennani': { initials: 'f', bg: 'bg-zinc-700 text-zinc-100' },
+    'Sara El Amrani': { initials: 's', bg: 'bg-slate-500 text-slate-100' },
+  };
+
+  const statusTabs = document.querySelectorAll<HTMLButtonElement>('.filter-tab');
+  const memberPills = document.querySelectorAll<HTMLButtonElement>('.member-pill');
+  const searchInput = document.getElementById('task-search') as HTMLInputElement | null;
+  const clearSearchBtn = document.getElementById('clear-search-btn');
+  const pendingTaskList = document.getElementById('pending-task-list');
+  const completedTaskList = document.getElementById('completed-task-list');
+  const activeSection = document.getElementById('active-tasks-section');
+  const completedSection = document.getElementById('completed-tasks-section');
+  const emptyState = document.getElementById('empty-state');
+  
+  const tabAllCount = document.getElementById('tab-all-count');
+  const tabPendingCount = document.getElementById('tab-pending-count');
+  const tabCompletedCount = document.getElementById('tab-completed-count');
+  const sectionPendingCount = document.getElementById('section-pending-count');
+  const sectionCompletedCount = document.getElementById('section-completed-count');
+
+  const widgetRate = document.getElementById('widget-rate');
+  const widgetProgressText = document.getElementById('widget-progress-text');
+  const widgetProgressBar = document.getElementById('widget-progress-bar');
+  const widgetPendingCount = document.getElementById('widget-pending-count');
+  const widgetUrgentCount = document.getElementById('widget-urgent-count');
+  const widgetMyCount = document.getElementById('widget-my-count');
+
+  const widgetPendingBtn = document.getElementById('widget-pending-btn');
+  const widgetUrgentBtn = document.getElementById('widget-urgent-btn');
+  const widgetMyTasksBtn = document.getElementById('widget-my-tasks-btn');
+
+  const toggleCompletedBtn = document.getElementById('toggle-completed-btn');
+  const completedChevron = document.getElementById('completed-chevron');
+
+  const quickAddForm = document.getElementById('quick-add-form') as HTMLFormElement | null;
+  const quickMemberToggles = document.querySelectorAll<HTMLButtonElement>('.quick-member-toggle');
+  const fileInput = document.getElementById('quick-task-file-input') as HTMLInputElement | null;
+  const filesContainer = document.getElementById('quick-uploaded-files-container');
+  
+  const toast = document.getElementById('action-toast');
+  const toastMessage = document.getElementById('toast-message');
+
+  const docModal = document.getElementById('doc-modal');
+  const modalFileName = document.getElementById('modal-file-name');
+  const modalFileSize = document.getElementById('modal-file-size');
+  const closeDocModalBtn = document.getElementById('close-doc-modal-btn');
+  const modalCancelBtn = document.getElementById('modal-cancel-btn');
+  const modalDownloadBtn = document.getElementById('modal-download-btn');
+
+  function showToast(msg: string) {
+    if (!toast || !toastMessage) return;
+    toastMessage.textContent = msg;
+    toast.classList.remove('hidden');
+    toast.classList.add('flex');
+    setTimeout(() => {
+      toast.classList.add('hidden');
+      toast.classList.remove('flex');
+    }, 2400);
+  }
+
+  function formatBytes(bytes: number): string {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  const dropzoneCard = document.getElementById('dropzone-card');
+
+  function renderStagedFiles() {
+    if (!filesContainer) return;
+    filesContainer.innerHTML = '';
+    stagedFiles.forEach((file, index) => {
+      const chip = document.createElement('div');
+      chip.className = 'inline-flex items-center gap-2 rounded-2xl border border-slate-200/90 bg-white dark:border-slate-700 dark:bg-slate-800 px-4 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 shadow-xs animate-fadeIn';
+      chip.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[#00BD78]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+        <span class="truncate max-w-[160px] sm:max-w-[220px] font-semibold">${file.name}</span>
+        <span class="text-slate-400 text-xs font-normal">(${file.size})</span>
+        <button type="button" class="remove-file-btn ml-1 text-slate-400 hover:text-red-500 cursor-pointer p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" data-index="${index}">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      `;
+      filesContainer.appendChild(chip);
+    });
+
+    filesContainer.querySelectorAll('.remove-file-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = parseInt(btn.getAttribute('data-index') || '0', 10);
+        stagedFiles.splice(idx, 1);
+        renderStagedFiles();
+      });
+    });
+  }
+
+  fileInput?.addEventListener('change', () => {
+    if (!fileInput.files) return;
+    Array.from(fileInput.files).forEach(file => {
+      stagedFiles.push({
+        name: file.name,
+        size: formatBytes(file.size)
+      });
+    });
+    renderStagedFiles();
+    showToast(`Attached ${fileInput.files.length} document(s)`);
+    fileInput.value = '';
+  });
+
+  // Drag & drop support on dropzone card
+  dropzoneCard?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzoneCard.classList.add('border-[#00BD78]', 'bg-[#00BD78]/5');
+  });
+
+  dropzoneCard?.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    dropzoneCard.classList.remove('border-[#00BD78]', 'bg-[#00BD78]/5');
+  });
+
+  dropzoneCard?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzoneCard.classList.remove('border-[#00BD78]', 'bg-[#00BD78]/5');
+    if (e.dataTransfer && e.dataTransfer.files) {
+      Array.from(e.dataTransfer.files).forEach(file => {
+        stagedFiles.push({
+          name: file.name,
+          size: formatBytes(file.size)
+        });
+      });
+      renderStagedFiles();
+      showToast(`Attached ${e.dataTransfer.files.length} document(s)`);
+    }
+  });
+
+  // Details panel toggle
+  const toggleDetailsBtn = document.getElementById('toggle-details-btn');
+  const detailsChevron = document.getElementById('details-chevron');
+  const optionalDetailsPanel = document.getElementById('optional-details-panel');
+
+  function openDetailsPanel() {
+    if (!optionalDetailsPanel) return;
+    optionalDetailsPanel.classList.remove('hidden');
+    detailsChevron?.classList.add('rotate-180');
+    toggleDetailsBtn?.classList.add('bg-slate-200', 'dark:bg-slate-700', 'border-slate-300', 'dark:border-slate-600');
+  }
+
+  function toggleDetails() {
+    if (!optionalDetailsPanel) return;
+    const isHidden = optionalDetailsPanel.classList.contains('hidden');
+    if (isHidden) {
+      openDetailsPanel();
+    } else {
+      optionalDetailsPanel.classList.add('hidden');
+      detailsChevron?.classList.remove('rotate-180');
+      toggleDetailsBtn?.classList.remove('bg-slate-200', 'dark:bg-slate-700', 'border-slate-300', 'dark:border-slate-600');
+    }
+  }
+
+  toggleDetailsBtn?.addEventListener('click', toggleDetails);
+
+  // Quick Member Toggles
+  quickMemberToggles.forEach(toggle => {
+    toggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      const isActive = toggle.classList.contains('bg-slate-800') || toggle.classList.contains('dark:bg-slate-200');
+      const activeCount = document.querySelectorAll('.quick-member-toggle.bg-slate-800, .quick-member-toggle.dark\\:bg-slate-200').length;
+      if (isActive && activeCount <= 1) return;
+
+      if (isActive) {
+        toggle.classList.remove('bg-slate-800', 'text-white', 'shadow-2xs', 'dark:bg-slate-200', 'dark:text-slate-900');
+        toggle.classList.add('text-slate-500', 'dark:text-slate-400');
+      } else {
+        toggle.classList.add('bg-slate-800', 'text-white', 'shadow-2xs', 'dark:bg-slate-200', 'dark:text-slate-900');
+        toggle.classList.remove('text-slate-500', 'dark:text-slate-400');
+      }
+    });
+  });
+
+  // Modal handlers
+  function openDocModal(fileName: string, fileSize: string) {
+    if (!docModal || !modalFileName || !modalFileSize) return;
+    modalFileName.textContent = fileName;
+    modalFileSize.textContent = `${fileSize} • Verified ANRT Attachment`;
+    docModal.classList.remove('hidden');
+    docModal.classList.add('flex');
+  }
+
+  function closeDocModal() {
+    if (!docModal) return;
+    docModal.classList.add('hidden');
+    docModal.classList.remove('flex');
+  }
+
+  closeDocModalBtn?.addEventListener('click', closeDocModal);
+  modalCancelBtn?.addEventListener('click', closeDocModal);
+  modalDownloadBtn?.addEventListener('click', () => {
+    showToast(`Downloading: ${modalFileName?.textContent || 'document.pdf'}`);
+    closeDocModal();
+  });
+  docModal?.addEventListener('click', (e) => {
+    if (e.target === docModal) closeDocModal();
+  });
+
+  function bindAttachmentEvents(element: Document | HTMLElement) {
+    element.querySelectorAll('.attachment-chip').forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const fileName = chip.getAttribute('data-file-name') || 'document.pdf';
+        const fileSize = chip.getAttribute('data-file-size') || '1.2 MB';
+        openDocModal(fileName, fileSize);
+      });
+    });
+  }
+
+  bindAttachmentEvents(document);
+
+  // Stats calculation
+  function updateCounts() {
+    const allRows = document.querySelectorAll<HTMLElement>('.task-row');
+    let pending = 0;
+    let completed = 0;
+    let urgent = 0;
+    let myTasks = 0;
+
+    allRows.forEach(row => {
+      const status = row.getAttribute('data-status');
+      const priority = row.getAttribute('data-priority');
+      const assigneesJson = row.getAttribute('data-assignees') || '[]';
+      let assignees: string[] = [];
+      try {
+        assignees = JSON.parse(assigneesJson);
+      } catch (e) {
+        assignees = [assigneesJson];
+      }
+
+      if (status === 'completed') {
+        completed++;
+      } else {
+        pending++;
+        if (priority === 'urgent') urgent++;
+        if (assignees.includes('Reda Grain')) myTasks++;
+      }
+    });
+
+    const total = pending + completed;
+    const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    if (tabAllCount) tabAllCount.textContent = `(${total})`;
+    if (tabPendingCount) tabPendingCount.textContent = `(${pending})`;
+    if (tabCompletedCount) tabCompletedCount.textContent = `(${completed})`;
+    if (sectionPendingCount) sectionPendingCount.textContent = `${pending}`;
+    if (sectionCompletedCount) sectionCompletedCount.textContent = `${completed}`;
+
+    if (widgetRate) widgetRate.textContent = `${rate}%`;
+    if (widgetProgressText) widgetProgressText.innerHTML = `${completed} <span class="text-xs sm:text-sm font-medium text-slate-400">/ ${total} done</span>`;
+    if (widgetProgressBar) widgetProgressBar.style.width = `${rate}%`;
+    if (widgetPendingCount) widgetPendingCount.textContent = `${pending}`;
+    if (widgetUrgentCount) widgetUrgentCount.textContent = `${urgent}`;
+    if (widgetMyCount) widgetMyCount.textContent = `${myTasks}`;
+  }
+
+  // Filtering
+  function applyFilter() {
+    const allRows = document.querySelectorAll<HTMLElement>('.task-row');
+    let visibleCount = 0;
+    let visiblePending = 0;
+    let visibleCompleted = 0;
+
+    allRows.forEach(row => {
+      const status = row.getAttribute('data-status') || '';
+      const assigneesJson = row.getAttribute('data-assignees') || '[]';
+      const text = row.getAttribute('data-text') || '';
+
+      let assignees: string[] = [];
+      try {
+        assignees = JSON.parse(assigneesJson);
+      } catch (e) {
+        assignees = [assigneesJson];
+      }
+
+      const matchesStatus = 
+        activeFilter === 'all' ||
+        (activeFilter === 'pending' && status !== 'completed') ||
+        (activeFilter === 'completed' && status === 'completed');
+
+      const matchesMember = 
+        activeMember === 'all' || assignees.includes(activeMember);
+
+      const matchesSearch = !searchTerm || text.includes(searchTerm);
+
+      if (matchesStatus && matchesMember && matchesSearch) {
+        row.classList.remove('hidden');
+        visibleCount++;
+        if (status === 'completed') {
+          visibleCompleted++;
+        } else {
+          visiblePending++;
+        }
+      } else {
+        row.classList.add('hidden');
+      }
+    });
+
+    if (activeSection) {
+      if (activeFilter === 'completed' || visiblePending === 0) {
+        activeSection.classList.add('hidden');
+      } else {
+        activeSection.classList.remove('hidden');
+      }
+    }
+
+    if (completedSection) {
+      if (activeFilter === 'pending' || visibleCompleted === 0) {
+        completedSection.classList.add('hidden');
+      } else {
+        completedSection.classList.remove('hidden');
+      }
+    }
+
+    if (emptyState) {
+      if (visibleCount === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+      }
+    }
+  }
+
+  // Toggle completed accordion
+  toggleCompletedBtn?.addEventListener('click', () => {
+    isCompletedSectionOpen = !isCompletedSectionOpen;
+    if (completedTaskList) {
+      if (isCompletedSectionOpen) {
+        completedTaskList.classList.remove('hidden');
+        completedChevron?.classList.remove('-rotate-90');
+      } else {
+        completedTaskList.classList.add('hidden');
+        completedChevron?.classList.add('-rotate-90');
+      }
+    }
+  });
+
+  // Filter tabs
+  statusTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      statusTabs.forEach(t => {
+        t.classList.remove('bg-white', 'text-slate-900', 'shadow-sm', 'dark:bg-slate-900', 'dark:text-white');
+        t.classList.add('text-slate-600', 'dark:text-slate-400');
+      });
+      tab.classList.add('bg-white', 'text-slate-900', 'shadow-sm', 'dark:bg-slate-900', 'dark:text-white');
+      tab.classList.remove('text-slate-600', 'dark:text-slate-400');
+      activeFilter = tab.getAttribute('data-filter') || 'all';
+      applyFilter();
+    });
+  });
+
+  // Assignee member pills
+  memberPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      memberPills.forEach(p => {
+        p.classList.remove('border-slate-900', 'bg-slate-900', 'text-white', 'dark:border-white', 'dark:bg-white', 'dark:text-slate-900');
+        p.classList.add('border-slate-200/80', 'bg-white/90', 'text-slate-700', 'dark:border-slate-700', 'dark:bg-slate-900', 'dark:text-slate-300');
+      });
+      pill.classList.remove('border-slate-200/80', 'bg-white/90', 'text-slate-700', 'dark:border-slate-700', 'dark:bg-slate-900', 'dark:text-slate-300');
+      pill.classList.add('border-slate-900', 'bg-slate-900', 'text-white', 'dark:border-white', 'dark:bg-white', 'dark:text-slate-900');
+      activeMember = pill.getAttribute('data-member') || 'all';
+      applyFilter();
+    });
+  });
+
+  // Search input
+  searchInput?.addEventListener('input', () => {
+    searchTerm = searchInput.value.trim().toLowerCase();
+    if (clearSearchBtn) {
+      if (searchTerm) {
+        clearSearchBtn.classList.remove('hidden');
+      } else {
+        clearSearchBtn.classList.add('hidden');
+      }
+    }
+    applyFilter();
+  });
+
+  clearSearchBtn?.addEventListener('click', () => {
+    if (searchInput) {
+      searchInput.value = '';
+      searchTerm = '';
+      clearSearchBtn.classList.add('hidden');
+      applyFilter();
+    }
+  });
+
+  // Quick summary cards click triggers
+  widgetPendingBtn?.addEventListener('click', () => {
+    const pendingTab = document.querySelector('.filter-tab[data-filter="pending"]') as HTMLButtonElement;
+    pendingTab?.click();
+  });
+
+  widgetUrgentBtn?.addEventListener('click', () => {
+    if (searchInput) {
+      searchInput.value = 'urgent';
+      searchTerm = 'urgent';
+      if (clearSearchBtn) clearSearchBtn.classList.remove('hidden');
+      applyFilter();
+    }
+  });
+
+  widgetMyTasksBtn?.addEventListener('click', () => {
+    const redaPill = document.querySelector('.member-pill[data-member="Reda Grain"]') as HTMLButtonElement;
+    redaPill?.click();
+  });
+
+  // Bind row events (checkbox, delete)
+  function bindRowEvents(row: HTMLElement) {
+    const btn = row.querySelector('.task-check-btn');
+    const title = row.querySelector('.task-title');
+    const checkIcon = btn?.querySelector('svg');
+    const deleteBtn = row.querySelector('.task-delete-btn');
+
+    // Toggle completion status
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const currentStatus = row.getAttribute('data-status');
+      const isNowCompleted = currentStatus !== 'completed';
+
+      if (isNowCompleted) {
+        row.setAttribute('data-status', 'completed');
+        row.classList.add('is-completed', 'opacity-50', 'bg-slate-50/20');
+        btn.classList.remove('border-slate-300', 'text-transparent', 'dark:border-slate-600');
+        btn.classList.add('border-[#00BD78]', 'bg-[#00BD78]', 'text-white', 'shadow-xs');
+        title?.classList.add('line-through', 'text-slate-400', 'dark:text-slate-500', 'font-normal');
+        title?.classList.remove('font-semibold');
+        checkIcon?.classList.remove('scale-0');
+        checkIcon?.classList.add('scale-100');
+
+        // Move to Completed Section
+        completedTaskList?.appendChild(row);
+        showToast('Task marked as completed');
+      } else {
+        row.setAttribute('data-status', 'pending');
+        row.classList.remove('is-completed', 'opacity-50', 'bg-slate-50/20');
+        btn.classList.add('border-slate-300', 'text-transparent', 'dark:border-slate-600');
+        btn.classList.remove('border-[#00BD78]', 'bg-[#00BD78]', 'text-white', 'shadow-xs');
+        title?.classList.remove('line-through', 'text-slate-400', 'dark:text-slate-500', 'font-normal');
+        title?.classList.add('font-semibold');
+        checkIcon?.classList.add('scale-0');
+        checkIcon?.classList.remove('scale-100');
+
+        // Move to Active Pending Section
+        pendingTaskList?.prepend(row);
+        showToast('Task restored to active list');
+      }
+
+      updateCounts();
+      applyFilter();
+    });
+
+    // Delete task
+    deleteBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      row.style.transform = 'scale(0.95)';
+      row.style.opacity = '0';
+      setTimeout(() => {
+        row.remove();
+        updateCounts();
+        applyFilter();
+        showToast('Task removed from queue');
+      }, 200);
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('.task-row').forEach(bindRowEvents);
+
+  // Quick task creation
+  quickAddForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const titleInput = document.getElementById('quick-task-title') as HTMLInputElement;
+    const domainInput = document.getElementById('quick-task-domain') as HTMLInputElement;
+
+    if (!titleInput.value.trim()) return;
+
+    const selectedAssignees: string[] = [];
+    document.querySelectorAll('.quick-member-toggle').forEach((btn) => {
+      if (btn.classList.contains('bg-slate-800') || btn.classList.contains('dark:bg-slate-200')) {
+        const name = btn.getAttribute('data-name');
+        if (name) selectedAssignees.push(name);
+      }
+    });
+
+    if (selectedAssignees.length === 0) {
+      selectedAssignees.push('Reda Grain');
+    }
+
+    const domainValue = domainInput.value.trim();
+    const filesToAttach = [...stagedFiles];
+
+    const newRow = document.createElement('div');
+    newRow.className = 'task-row group flex flex-col gap-3 px-5 sm:px-6 py-4.5 sm:py-5 transition-all hover:bg-slate-50/70 dark:hover:bg-slate-800/40 animate-fadeIn cursor-default';
+    newRow.setAttribute('data-id', 'TSK-' + Date.now());
+    newRow.setAttribute('data-status', 'pending');
+    newRow.setAttribute('data-priority', 'high');
+    newRow.setAttribute('data-assignees', JSON.stringify(selectedAssignees));
+    newRow.setAttribute('data-text', `${titleInput.value.trim()} ${domainValue} ${filesToAttach.map(f => f.name).join(' ')} ${selectedAssignees.join(' ')}`.toLowerCase());
+
+    const avatarsHtml = selectedAssignees.slice(0, 3).map(name => {
+      const meta = memberMeta[name] || { initials: name.slice(0, 1).toLowerCase(), bg: 'bg-slate-700 text-white' };
+      return `<span class="flex h-6 w-6 sm:h-6.5 sm:w-6.5 items-center justify-center rounded-full text-[11px] lowercase font-bold ring-2 ring-white dark:ring-slate-900 shadow-2xs ${meta.bg}">${meta.initials}</span>`;
+    }).join('');
+
+    const labelText = selectedAssignees.length === 1 ? selectedAssignees[0] : `${selectedAssignees.length} assigned`;
+
+    const attachmentsHtml = filesToAttach.length > 0 ? `
+      <div class="ml-10 flex flex-wrap items-center gap-2.5 pt-0.5">
+        ${filesToAttach.map(f => `
+          <button
+            type="button"
+            class="attachment-chip group/file inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 hover:bg-slate-100 hover:border-[#00BD78]/60 dark:border-slate-800 dark:bg-slate-800/80 dark:hover:bg-slate-700 px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 transition-all cursor-pointer shadow-2xs"
+            data-file-name="${f.name}"
+            data-file-size="${f.size}"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-slate-400 group-hover/file:text-[#00BD78] transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            <span class="truncate max-w-[160px] sm:max-w-[240px]">${f.name}</span>
+            <span class="text-[10px] text-slate-400 font-normal">(${f.size})</span>
+          </button>
+        `).join('')}
+      </div>
+    ` : '';
+
+    newRow.innerHTML = `
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0 flex-1">
+          <button
+            type="button"
+            class="task-check-btn flex h-6 w-6 sm:h-6.5 sm:w-6.5 shrink-0 items-center justify-center rounded-full border border-slate-300 hover:border-[#00BD78] hover:scale-105 text-transparent dark:border-slate-600 transition-all cursor-pointer shadow-2xs"
+            title="Mark as Done"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 stroke-[3] scale-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>
+
+          <div class="min-w-0 flex-1 flex flex-wrap items-center gap-2.5">
+            <span class="task-title text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+              ${titleInput.value.trim()}
+            </span>
+            ${domainValue ? `
+              <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100/90 border border-slate-200/60 dark:bg-slate-800 dark:border-slate-700 px-2.5 py-0.5 text-xs font-semibold text-[#0A3663] dark:text-slate-300 whitespace-nowrap">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                <span>${domainValue}</span>
+              </span>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3.5 shrink-0">
+          <div class="task-assignees-stack flex items-center gap-2.5 py-1 px-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer" title="Assigned to: ${selectedAssignees.join(', ')}">
+            <div class="flex items-center -space-x-2">
+              ${avatarsHtml}
+              ${selectedAssignees.length > 3 ? `<span class="flex h-6 w-6 sm:h-6.5 sm:w-6.5 items-center justify-center rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 ring-2 ring-white dark:ring-slate-900 shadow-2xs">+${selectedAssignees.length - 3}</span>` : ''}
+            </div>
+            <span class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hidden sm:inline">${labelText}</span>
+          </div>
+
+          <span class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-amber-200"></span>
+            <span class="hidden md:inline capitalize font-medium">High</span>
+          </span>
+          <span class="text-xs sm:text-sm font-medium text-slate-400 hidden sm:inline">Today</span>
+
+          <button
+            type="button"
+            class="task-delete-btn opacity-0 group-hover:opacity-100 rounded-xl p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-all cursor-pointer"
+            title="Delete task"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+
+      ${attachmentsHtml}
+    `;
+
+    pendingTaskList?.prepend(newRow);
+    bindRowEvents(newRow);
+    bindAttachmentEvents(newRow);
+    
+    titleInput.value = '';
+    domainInput.value = '';
+    stagedFiles = [];
+    renderStagedFiles();
+
+    updateCounts();
+    applyFilter();
+    showToast('New compliance task created');
+  });
+</script>

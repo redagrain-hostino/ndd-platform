@@ -1,0 +1,687 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import EmailSignature from '../../components/common/EmailSignature.astro';
+import { 
+  Mail, 
+  Send, 
+  ArrowLeft, 
+  LifeBuoy, 
+  Paperclip, 
+  Building, 
+  User, 
+  Globe, 
+  FileWarning, 
+  Clock, 
+  UserX, 
+  FileText, 
+  CheckCircle2, 
+  Sparkles, 
+  Check, 
+  ChevronDown, 
+  ShieldCheck, 
+  AlertTriangle,
+  X,
+  FileSpreadsheet
+} from '@lucide/astro';
+---
+
+<AppLayout 
+  title="Compose Ticket Email" 
+  subtitle="Direct email resolution and compliance notification with domain registrant"
+  currentPath="/tickets"
+>
+  <div class="space-y-6 max-w-6xl mx-auto">
+    <!-- Back Button & Status Header -->
+    <div class="flex items-center justify-between">
+      <a 
+        href="/tickets" 
+        class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-[#203F5B] dark:text-slate-300 dark:hover:text-white transition-colors"
+      >
+        <ArrowLeft class="h-4 w-4" />
+        <span>Back to Tickets Inbox</span>
+      </a>
+
+      <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+        <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Live Email Dispatcher Active</span>
+      </span>
+    </div>
+
+    <!-- Main Layout Grid: Big Composer (8 cols) & Context Sidebar (4 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left: Full Email Composer Card -->
+      <div class="lg:col-span-8 space-y-6">
+        <div class="rounded-3xl border border-slate-200/90 bg-white p-8 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-6">
+          
+          <div class="flex items-center gap-3.5 border-b border-slate-100 pb-5 dark:border-slate-800">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#00BD78] text-white shadow-md shadow-[#00BD78]/25 shrink-0">
+              <Mail class="h-6 w-6" />
+            </div>
+            <div>
+              <h2 class="text-lg font-black text-slate-900 dark:text-white">Compose Resolution Email / New Ticket</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                This message will be dispatched directly to the registrant's personal email inbox.
+              </p>
+            </div>
+          </div>
+
+          <form id="full-ticket-form" class="space-y-5">
+            
+            <!-- Target Domain Reference -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                Target Domain Name *
+              </label>
+              <div class="relative">
+                <Globe class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  id="input-domain"
+                  name="domainName"
+                  required
+                  placeholder="e.g. entreprise-maroc.ma"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-xs font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <!-- Recipient Name, Email & CC -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                  Registrant Name *
+                </label>
+                <div class="relative">
+                  <User class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    id="input-client-name"
+                    name="clientName"
+                    required
+                    placeholder="Full Name / Company Representative"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                  Registrant Email *
+                </label>
+                <div class="relative">
+                  <Mail class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="email"
+                    id="input-client-email"
+                    name="clientEmail"
+                    required
+                    placeholder="registrant@domain.ma"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2 flex items-center justify-between">
+                  <span>CC (Fixed)</span>
+                  <span class="text-[9px] text-[#00BD78] font-bold">Auto</span>
+                </label>
+                <div class="relative">
+                  <Mail class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="email"
+                    id="input-cc-email"
+                    name="ccEmail"
+                    readonly
+                    value="y.berrada@hostino.com"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-100/70 py-3 pl-10 pr-4 text-xs font-mono font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 cursor-not-allowed"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Predefined Template Quick Selector (The 5 Platform Templates) -->
+            <div class="space-y-2.5 pt-1">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Resolution Templates (Optional Quick Fill)
+              </label>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" id="template-quick-buttons">
+                <!-- 1. CIN Personne Physique -->
+                <button
+                  type="button"
+                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#00BD78] hover:bg-emerald-50/40 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
+                  data-template-key="cin_personne_physique"
+                >
+                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800">
+                    <User class="h-4 w-4 text-[#00BD78]" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">1. CIN (Non RC)</span>
+                    <span class="block text-[10px] text-slate-400 truncate">Personne physique</span>
+                  </div>
+                </button>
+
+                <!-- 2. RC Société -->
+                <button
+                  type="button"
+                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#203F5B] hover:bg-slate-100/60 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
+                  data-template-key="rc_societe"
+                >
+                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700">
+                    <Building class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">2. RC Société</span>
+                    <span class="block text-[10px] text-slate-400 truncate">Registre de commerce</span>
+                  </div>
+                </button>
+
+                <!-- 3. Discordance Titulaire -->
+                <button
+                  type="button"
+                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#00BD78] hover:bg-emerald-50/40 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
+                  data-template-key="discordance_titulaire"
+                >
+                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800">
+                    <UserX class="h-4 w-4 text-[#00BD78]" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">3. Discordance</span>
+                    <span class="block text-[10px] text-slate-400 truncate">Nom non conforme</span>
+                  </div>
+                </button>
+
+                <!-- 4. Pièce d'Identité (Recto/Verso) -->
+                <button
+                  type="button"
+                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#203F5B] hover:bg-slate-100/60 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
+                  data-template-key="cin_recto_verso"
+                >
+                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700">
+                    <FileWarning class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">4. CIN Recto/Verso</span>
+                    <span class="block text-[10px] text-slate-400 truncate">Pièce valide 2 faces</span>
+                  </div>
+                </button>
+
+                <!-- 5. RC (Non Certificat Négatif) -->
+                <button
+                  type="button"
+                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#00BD78] hover:bg-emerald-50/40 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
+                  data-template-key="rc_non_certificat_negatif"
+                >
+                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800">
+                    <FileText class="h-4 w-4 text-[#00BD78]" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">5. RC (Non Certif.)</span>
+                    <span class="block text-[10px] text-slate-400 truncate">Non certif. négatif</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Subject Line -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                Email Subject *
+              </label>
+              <input
+                type="text"
+                id="input-subject"
+                name="subject"
+                required
+                placeholder="Vérification d'identité du titulaire"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 px-4 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+
+            <!-- Email Body Content -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
+                Email Message Body *
+              </label>
+              <textarea
+                id="input-snippet"
+                name="snippet"
+                required
+                rows="8"
+                placeholder="Write resolution email message or compliance instructions..."
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-sans font-medium text-slate-900 leading-relaxed placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              ></textarea>
+            </div>
+
+            <!-- Visual Email Signature Preview Card -->
+            <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40 space-y-2">
+              <div class="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
+                <span class="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <ShieldCheck class="h-3.5 w-3.5 text-[#00BD78]" />
+                  <span>Fixed Email Signature</span>
+                </span>
+                <span class="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+                  AUTO-APPENDED TO OUTBOUND EMAILS
+                </span>
+              </div>
+              <EmailSignature showBorder={false} />
+            </div>
+
+            <!-- Attachments & Actions -->
+            <div class="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <input 
+                type="file" 
+                id="ticket-file-input" 
+                multiple 
+                class="hidden" 
+                accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xlsx" 
+              />
+
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    id="attach-file-btn"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:border-[#00BD78] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-[#00BD78] cursor-pointer shadow-2xs transition-all"
+                  >
+                    <Paperclip class="h-4 w-4 text-slate-500" />
+                    <span>Attach Document or Guide</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <a
+                    href="/tickets"
+                    class="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 text-center"
+                  >
+                    Cancel
+                  </a>
+                  
+                  <button
+                    type="submit"
+                    id="submit-ticket-btn"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00BD78] px-7 py-2.5 text-xs font-black text-[#203F5B] hover:bg-[#00a86b] shadow-md shadow-[#00BD78]/25 transition-all cursor-pointer"
+                  >
+                    <Send class="h-4 w-4" />
+                    <span>Send Email</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Staged Attached Files Container -->
+              <div id="attached-files-container" class="flex flex-wrap items-center gap-2 empty:hidden pt-1"></div>
+            </div>
+
+          </form>
+        </div>
+      </div>
+
+      <!-- Right: Registrant & Compliance Context Sidebar -->
+      <div class="lg:col-span-4 space-y-6">
+        
+        <!-- Live Preview Summary Card -->
+        <div class="rounded-3xl border border-slate-200/90 bg-white p-7 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+              Dispatch Details
+            </h3>
+          </div>
+
+          <div class="space-y-4 text-xs">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase">From</p>
+              <p class="font-bold text-slate-800 dark:text-slate-200 mt-1">
+                Reda GRAIN &bull; Account Manager &bull; info@hostino.com
+              </p>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase">To (Registrant)</p>
+              <p id="preview-client" class="font-bold text-slate-800 dark:text-slate-200 mt-1 truncate">
+                —
+              </p>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase">CC</p>
+              <p class="font-mono font-bold text-slate-700 dark:text-slate-300 mt-1 truncate">
+                y.berrada@hostino.com
+              </p>
+            </div>
+
+            <div>
+              <p class="text-[10px] font-bold text-slate-400 uppercase">Associated Domain</p>
+              <p id="preview-domain" class="font-mono font-bold text-[#203F5B] dark:text-[#00BD78] mt-1 truncate">
+                —
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- How it Works Notice Card -->
+        <div class="rounded-3xl border border-slate-200/80 bg-slate-50/70 p-7 dark:border-slate-800 dark:bg-slate-800/40 space-y-4 text-xs">
+          <div class="flex items-center gap-2 text-slate-900 dark:text-white font-bold">
+            <ShieldCheck class="h-4.5 w-4.5 text-[#00BD78]" />
+            <span>Two-Way Email Threading</span>
+          </div>
+
+          <ul class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <li class="flex items-start gap-2">
+              <span class="text-[#00BD78] font-bold text-sm">•</span>
+              <span>The client receives an official email with domain details.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-[#00BD78] font-bold text-sm">•</span>
+              <span>They can reply directly with attachments from their regular email app (Gmail, Outlook).</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="text-[#00BD78] font-bold text-sm">•</span>
+              <span>All incoming replies and documents will automatically appear in your ticket stream.</span>
+            </li>
+          </ul>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</AppLayout>
+
+<script>
+  // Predefined Resolution Templates Generator (The 5 Platform Templates)
+  const templatesMap: Record<string, (domain: string, client: string) => { subject: string; body: string }> = {
+    cin_personne_physique: (domain, client) => ({
+      subject: `Vérification d'identité du titulaire ${domain || 'xxxx.ma'}`,
+      body: `Bonjour,\n\nLe nom de domaine ${domain || 'xxxx.ma'} est enregistré au nom d’une personne physique (${client || 'Youssef HAMANE'}).\nPar conséquent, merci de fournir une copie de la CIN du titulaire, et non le RC de la société.\n\nCordialement,`
+    }),
+    rc_societe: (domain, client) => ({
+      subject: `Vérification d'identité du titulaire ${domain || 'xxxx.ma'}`,
+      body: `Bonjour,\n\nLe nom de domaine ${domain || 'xxxx.ma'} est enregistré au nom de la société ${client || 'XXX SARL'}. Dans ce cas, merci de nous transmettre le registre de commerce (RC) correspondant à l’entreprise.\n\nCordialement,`
+    }),
+    discordance_titulaire: (domain, client) => ({
+      subject: `Vérification d'identité du titulaire ${domain || 'xxxx.ma'}`,
+      body: `Bonjour,\n\nLe document fourni ne correspond pas au titulaire actuel du nom de domaine (${client || 'XXX XXX'}). Merci de nous transmettre un justificatif au nom exact du titulaire enregistré afin de pouvoir poursuivre le traitement.\n\nCordialement,`
+    }),
+    cin_recto_verso: (domain, client) => ({
+      subject: `Vérification d'identité du titulaire ${domain || 'xxxx.ma'}`,
+      body: `Bonjour,\n\nVeuillez fournir une pièce d'identité valide (recto et verso) au nom du titulaire du compte enregistré (${client || 'XXX XXX'}).\n\nCordialement,`
+    }),
+    rc_non_certificat_negatif: (domain, client) => ({
+      subject: `Vérification d'identité du titulaire ${domain || 'xxxx.ma'}`,
+      body: `Bonjour,\n\nLe nom de domaine ${domain || 'xxxx.ma'} est enregistré au nom d’une société.\n\nPar conséquent, merci de fournir une copie du Registre de Commerce (RC) de la société, et non un certificat négatif.\n\nCordialement,`
+    })
+  };
+
+  const domainInput = document.getElementById('input-domain') as HTMLInputElement | null;
+  const clientInput = document.getElementById('input-client-name') as HTMLInputElement | null;
+  const emailInput = document.getElementById('input-client-email') as HTMLInputElement | null;
+  const subjectInput = document.getElementById('input-subject') as HTMLInputElement | null;
+  const snippetInput = document.getElementById('input-snippet') as HTMLTextAreaElement | null;
+  const previewClient = document.getElementById('preview-client');
+  const previewDomain = document.getElementById('preview-domain');
+  const form = document.getElementById('full-ticket-form') as HTMLFormElement | null;
+  const submitBtn = document.getElementById('submit-ticket-btn');
+  const templateBtns = document.querySelectorAll('.tpl-btn');
+
+  let activeTemplateKey = 'cin_personne_physique';
+  let isUserManualEdit = false;
+
+  function refreshTemplateContent(force = false) {
+    const generator = templatesMap[activeTemplateKey];
+    if (generator && subjectInput && snippetInput) {
+      const d = domainInput?.value.trim() || '';
+      const c = clientInput?.value.trim() || '';
+      const tpl = generator(d, c);
+      
+      subjectInput.value = tpl.subject;
+      if (force || !isUserManualEdit) {
+        snippetInput.value = tpl.body;
+      }
+    }
+  }
+
+  function syncLiveSidebar() {
+    const d = domainInput?.value || '—';
+    const c = clientInput?.value || '';
+    const e = emailInput?.value || '';
+
+    if (previewDomain) previewDomain.textContent = d;
+    if (previewClient) {
+      if (c && e) {
+        previewClient.textContent = `${c} <${e}>`;
+      } else if (c) {
+        previewClient.textContent = c;
+      } else if (e) {
+        previewClient.textContent = e;
+      } else {
+        previewClient.textContent = '—';
+      }
+    }
+  }
+
+  domainInput?.addEventListener('input', () => {
+    syncLiveSidebar();
+    refreshTemplateContent();
+  });
+
+  clientInput?.addEventListener('input', () => {
+    syncLiveSidebar();
+    refreshTemplateContent();
+  });
+
+  emailInput?.addEventListener('input', syncLiveSidebar);
+
+  snippetInput?.addEventListener('input', () => {
+    isUserManualEdit = true;
+  });
+
+  // Template Quick Selector Buttons
+  templateBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-template-key') || 'cin_personne_physique';
+      activeTemplateKey = key;
+      isUserManualEdit = false;
+      refreshTemplateContent(true);
+
+      templateBtns.forEach(b => b.classList.remove('ring-2', 'ring-[#00BD78]', 'bg-emerald-50/70'));
+      btn.classList.add('ring-2', 'ring-[#00BD78]', 'bg-emerald-50/70');
+    });
+  });
+
+  // Read URL parameters on load
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramDomain = urlParams.get('domain');
+  const paramClient = urlParams.get('client');
+  const paramEmail = urlParams.get('email');
+  const paramTemplate = urlParams.get('template');
+  const paramSubject = urlParams.get('subject');
+  const paramSnippet = urlParams.get('snippet');
+
+  if (domainInput && paramDomain) domainInput.value = paramDomain;
+  if (clientInput && paramClient) clientInput.value = paramClient;
+  if (emailInput && paramEmail) emailInput.value = paramEmail;
+
+  if (paramTemplate && templatesMap[paramTemplate]) {
+    activeTemplateKey = paramTemplate;
+    const matchingBtn = document.querySelector(`.tpl-btn[data-template-key="${paramTemplate}"]`);
+    matchingBtn?.classList.add('ring-2', 'ring-[#00BD78]', 'bg-emerald-50/70');
+
+    if (paramSubject || paramSnippet) {
+      if (subjectInput && paramSubject) subjectInput.value = paramSubject;
+      if (snippetInput && paramSnippet) {
+        snippetInput.value = paramSnippet;
+        isUserManualEdit = true;
+      }
+    } else {
+      refreshTemplateContent(true);
+    }
+  } else {
+    // Default initial template selection
+    const defaultBtn = document.querySelector(`.tpl-btn[data-template-key="cin_personne_physique"]`);
+    defaultBtn?.classList.add('ring-2', 'ring-[#00BD78]', 'bg-emerald-50/70');
+    
+    if (subjectInput && paramSubject) subjectInput.value = paramSubject;
+    if (snippetInput && paramSnippet) {
+      snippetInput.value = paramSnippet;
+      isUserManualEdit = true;
+    } else {
+      refreshTemplateContent(true);
+    }
+  }
+
+  syncLiveSidebar();
+
+  // File Attachment Handling
+  interface AttachedFile {
+    id: string;
+    name: string;
+    size: string;
+    type: string;
+    isGuide?: boolean;
+  }
+
+  const ticketFileInput = document.getElementById('ticket-file-input') as HTMLInputElement | null;
+  const attachFileBtn = document.getElementById('attach-file-btn');
+  const attachGuideBtn = document.getElementById('attach-guide-btn');
+  const attachedFilesContainer = document.getElementById('attached-files-container');
+  let stagedFiles: AttachedFile[] = [];
+
+  function formatBytes(bytes: number, decimals = 1) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  }
+
+  function renderAttachedFiles() {
+    if (!attachedFilesContainer) return;
+    attachedFilesContainer.innerHTML = '';
+
+    stagedFiles.forEach((file) => {
+      const chip = document.createElement('div');
+      chip.className = 'inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-1.5 text-xs font-medium text-emerald-950 dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-200 shadow-2xs transition-all animate-fadeIn';
+      
+      chip.innerHTML = `
+        <div class="flex items-center gap-1.5 min-w-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-[#00BD78] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+            <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+          </svg>
+          <span class="font-bold truncate max-w-[200px]" title="${file.name}">${file.name}</span>
+          <span class="text-[10px] text-emerald-700/80 dark:text-emerald-400 font-mono shrink-0">(${file.size})</span>
+          ${file.isGuide ? '<span class="rounded bg-emerald-200/60 px-1 py-0.2 text-[9px] font-bold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200 shrink-0">Guide</span>' : ''}
+        </div>
+        <button
+          type="button"
+          class="remove-file-btn ml-1 rounded-full p-0.5 text-emerald-700 hover:bg-emerald-200 hover:text-emerald-950 dark:text-emerald-400 dark:hover:bg-emerald-900 dark:hover:text-emerald-100 transition-colors cursor-pointer shrink-0"
+          data-id="${file.id}"
+          title="Remove attachment"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      `;
+
+      chip.querySelector('.remove-file-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stagedFiles = stagedFiles.filter(f => f.id !== file.id);
+        renderAttachedFiles();
+      });
+
+      attachedFilesContainer.appendChild(chip);
+    });
+  }
+
+  attachFileBtn?.addEventListener('click', () => {
+    ticketFileInput?.click();
+  });
+
+  ticketFileInput?.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      Array.from(input.files).forEach(file => {
+        if (!stagedFiles.some(f => f.name === file.name)) {
+          stagedFiles.push({
+            id: 'file_' + Math.random().toString(36).substring(2, 9),
+            name: file.name,
+            size: formatBytes(file.size),
+            type: file.type || 'application/octet-stream'
+          });
+        }
+      });
+      renderAttachedFiles();
+      input.value = '';
+    }
+  });
+
+  attachGuideBtn?.addEventListener('click', () => {
+    const guideName = 'Guide_Conformite_ANRT.pdf';
+    if (!stagedFiles.some(f => f.name === guideName)) {
+      stagedFiles.push({
+        id: 'guide_' + Math.random().toString(36).substring(2, 9),
+        name: guideName,
+        size: '1.2 MB',
+        type: 'application/pdf',
+        isGuide: true
+      });
+      renderAttachedFiles();
+    }
+  });
+
+  // Form submission handler
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (submitBtn) {
+      submitBtn.innerHTML = `<span>Dispatching Email...</span>`;
+    }
+
+    const domainVal = domainInput?.value?.trim() || '';
+    if (domainVal) {
+      const STORAGE_KEY = 'ndd_platform_sync_store_v1';
+      const norm = domainVal.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const all = raw ? JSON.parse(raw) : {};
+        const existing = all[norm] || {
+          status: 'Under Review',
+          sentToSRS: 'Pending',
+          sentToANRT: 'Pending',
+          sentAlertEmail: '—',
+          alertCount: 0,
+          firstAlertSent: false,
+          secondAlertSent: false,
+          lastUpdated: new Date().toISOString()
+        };
+        const newCount = (existing.alertCount || 0) + 1;
+        const isNoDocs = existing.status === 'No documents';
+        const emailText = isNoDocs ? (newCount >= 2 ? '2 Alerts Sent' : '1st Sent') : 'Sent';
+        const updated = {
+          ...existing,
+          alertCount: newCount,
+          firstAlertSent: true,
+          secondAlertSent: isNoDocs && newCount >= 2,
+          sentAlertEmail: emailText,
+          lastUpdated: new Date().toISOString()
+        };
+        all[norm] = updated;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+        window.dispatchEvent(new CustomEvent('ndd-state-synced', { detail: { domain: norm, state: updated } }));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    const randomNum = Math.floor(1000 + Math.random() * 9000);
+    const newTicketId = `TCK-${randomNum}`;
+
+    setTimeout(() => {
+      window.location.href = `/tickets?created=${newTicketId}&domain=${encodeURIComponent(domainInput?.value || '')}`;
+    }, 500);
+  });
+</script>
