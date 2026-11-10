@@ -9,6 +9,10 @@
     --primary-accent: #00BD78;
     --primary-bg: #F8F8F8;
   }
+
+  html {
+    font-size: 16.5px;
+  }
 }
 
 @keyframes shimmerAnimation {

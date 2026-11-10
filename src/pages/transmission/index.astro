@@ -1,0 +1,668 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import { getDb } from '../../lib/db';
+import { Send, FileCheck2, User, Building, CheckCircle2, Clock, Copy, Check, Download } from '@lucide/astro';
+
+// Load only domains that have at least one uploaded document
+interface DocRow {
+  domain_id: number;
+  domain_name: string;
+  domain_status: string;
+  registered_at: string | null;
+  client_name: string | null;
+  client_email: string | null;
+  doc_id: number;
+  doc_type: string;
+  doc_file_name: string;
+  doc_uploaded_at: string;
+  verification_status: string;
+  srs_sent: number;
+  anrt_sent: number;
+  downloaded: number;
+}
+
+let domains: DocRow[] = [];
+let dbError = '';
+
+try {
+  const db = getDb();
+  const rows = db.prepare(`
+    SELECT
+      d.id            AS domain_id,
+      d.domain_name,
+      d.status        AS domain_status,
+      d.registered_at,
+      c.full_name     AS client_name,
+      c.email         AS client_email,
+      doc.id          AS doc_id,
+      doc.type        AS doc_type,
+      doc.file_name   AS doc_file_name,
+      doc.uploaded_at AS doc_uploaded_at,
+      doc.verification_status,
+      COALESCE(doc.srs_sent, 0)   AS srs_sent,
+      COALESCE(doc.anrt_sent, 0)  AS anrt_sent,
+      COALESCE(doc.downloaded, 0) AS downloaded
+    FROM documents doc
+    JOIN domains d  ON doc.domain_id = d.id
+    LEFT JOIN clients c ON d.client_id = c.id
+    ORDER BY doc.uploaded_at DESC
+  `).all() as DocRow[];
+  domains = rows;
+} catch (e: any) {
+  // fallback if columns may not exist yet
+  try {
+    const db = getDb();
+    const rows = db.prepare(`
+      SELECT
+        d.id            AS domain_id,
+        d.domain_name,
+        d.status        AS domain_status,
+        d.registered_at,
+        c.full_name     AS client_name,
+        c.email         AS client_email,
+        doc.id          AS doc_id,
+        doc.type        AS doc_type,
+        doc.file_name   AS doc_file_name,
+        doc.uploaded_at AS doc_uploaded_at,
+        doc.verification_status,
+        0 AS srs_sent,
+        0 AS anrt_sent,
+        0 AS downloaded
+      FROM documents doc
+      JOIN domains d  ON doc.domain_id = d.id
+      LEFT JOIN clients c ON d.client_id = c.id
+      ORDER BY doc.uploaded_at DESC
+    `).all() as DocRow[];
+    domains = rows;
+  } catch (e2: any) {
+    dbError = e2.message;
+  }
+}
+
+function fmtDate(str: string | null): string {
+  if (!str) return '—';
+  try {
+    return new Date(str).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  } catch { return str; }
+}
+---
+
+<AppLayout
+  title="Transmission Queue"
+  subtitle="Domains with uploaded compliance documents awaiting SRS & ANRT transmission"
+  currentPath="/transmission"
+>
+  <div class="space-y-6">
+
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#203F5B] text-white shadow-sm">
+          <Send class="h-5 w-5" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">Transmission Queue</h1>
+            <span class="rounded-full bg-emerald-50 text-[#00BD78] border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800 px-2.5 py-0.5 text-xs font-bold">
+              {domains.length}
+            </span>
+          </div>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Manage compliance documents awaiting SRS & ANRT transmission
+          </p>
+        </div>
+      </div>
+    </div>
+
+    {dbError && (
+      <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+        ⚠ Database error: {dbError}
+      </div>
+    )}
+
+    {domains.length === 0 && !dbError && (
+      <div class="rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900 p-16 text-center">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mb-4">
+          <FileCheck2 class="h-8 w-8" />
+        </div>
+        <h3 class="text-base font-bold text-slate-700 dark:text-slate-200 mb-1">No documents yet</h3>
+        <p class="text-sm text-slate-400">
+          Upload ID documents on the <a href="/domains/add" class="text-[#00BD78] font-semibold hover:underline">Add Domain</a> page to see them here.
+        </p>
+      </div>
+    )}
+
+    {domains.length > 0 && (
+      <div class="rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2 shrink-0">
+            <FileCheck2 class="h-4 w-4 text-[#00BD78]" />
+            Uploaded Documents — Pending Transmission
+          </h2>
+          <div class="flex items-center gap-3 sm:ml-auto flex-wrap">
+            <!-- Bulk download as ZIP button -->
+            <button
+              id="download-selected-btn"
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-[#203F5B] hover:bg-[#2c5377] text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs cursor-pointer"
+              title="Bulk download documents as ZIP for RDP"
+            >
+              <Download class="h-3.5 w-3.5 text-emerald-400" />
+              <span id="download-selected-label">Bulk Download as ZIP</span>
+            </button>
+            <!-- Search input -->
+            <div class="relative">
+              <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+              <input
+                id="transmission-search"
+                type="search"
+                placeholder="Search domain, registrant, doc…"
+                class="w-56 sm:w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 pl-8 pr-3 py-1.5 text-xs text-slate-700 dark:text-slate-300 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#00BD78]/40 focus:border-[#00BD78] transition-all"
+              />
+            </div>
+            <span id="transmission-count" class="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-bold text-slate-600 dark:text-slate-400 shrink-0">
+              {domains.length} document{domains.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800">
+              <tr>
+                <th class="pl-5 pr-2 py-3.5 w-8">
+                  <input type="checkbox" id="select-all-cb" class="rounded border-slate-300 dark:border-slate-600 accent-[#00BD78] cursor-pointer" title="Select all" />
+                </th>
+                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Domain</th>
+                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Registrant</th>
+                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Document</th>
+                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Uploaded</th>
+                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <div class="flex items-center gap-2">
+                    <span>Download</span>
+                  </div>
+                </th>
+                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">SRS</th>
+                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">ANRT</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800" id="transmission-tbody">
+              {domains.map((row) => (
+                <tr
+                  class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+                  data-doc-id={row.doc_id}
+                  data-domain={row.domain_name}
+                  data-domain-status={row.domain_status}
+                  data-href={`/domains/add?domain=${encodeURIComponent(row.domain_name)}`}
+                  data-srs={row.srs_sent ? 'uploaded' : 'waiting'}
+                  data-anrt={row.anrt_sent ? 'sent' : 'waiting'}
+                >
+                  <!-- Checkbox -->
+                  <td class="pl-5 pr-2 py-4 w-8">
+                    <input
+                      type="checkbox"
+                      class="row-cb rounded border-slate-300 dark:border-slate-600 accent-[#00BD78] cursor-pointer"
+                      data-doc-id={row.doc_id}
+                      title="Select row"
+                    />
+                  </td>
+
+                  <!-- Domain -->
+                  <td class="px-5 py-4">
+                    <div class="flex items-center gap-2">
+                      <span class="font-black text-slate-900 dark:text-white font-mono text-sm">{row.domain_name}</span>
+                      <button
+                        type="button"
+                        class="copy-domain-btn text-slate-400 hover:text-[#00BD78] transition-colors p-0.5 rounded cursor-pointer"
+                        data-domain={row.domain_name}
+                        title="Copy domain name"
+                      >
+                        <Copy class="h-3.5 w-3.5 copy-icon" />
+                        <Check class="h-3.5 w-3.5 check-icon hidden text-[#00BD78]" />
+                      </button>
+                      {row.domain_status === 'suspended' ? (
+                        <span class="rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 text-xs font-bold dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-900">
+                          Suspended
+                        </span>
+                      ) : (
+                        <span class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-xs font-bold dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                  </td>
+
+                  <!-- Registrant -->
+                  <td class="px-5 py-4">
+                    <div class="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      {row.doc_type === 'rc' ? (
+                        <Building class="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      ) : (
+                        <User class="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      )}
+                      <span>{row.client_name || '—'}</span>
+                    </div>
+                  </td>
+
+                  <!-- Document -->
+                  <td class="px-5 py-4">
+                    <div class="flex items-center gap-2">
+                      <span class="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        {row.doc_type}
+                      </span>
+                      <span class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[140px]">{row.doc_file_name}</span>
+                    </div>
+                  </td>
+
+                  <!-- Uploaded date -->
+                  <td class="px-5 py-4">
+                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      {fmtDate(row.doc_uploaded_at)}
+                    </span>
+                  </td>
+
+                  <!-- Download Column -->
+                  <td class="px-5 py-4">
+                    <button
+                      type="button"
+                      class={`download-doc-btn inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-xs ${
+                        row.downloaded
+                          ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 hover:border-[#00BD78]'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-[#00BD78] hover:text-[#00BD78]'
+                      }`}
+                      data-doc-id={row.doc_id}
+                      data-downloaded={row.downloaded ? '1' : '0'}
+                      title={row.downloaded ? `Downloaded (${row.doc_file_name}) — Click to download again` : `Download ${row.doc_file_name}`}
+                    >
+                      {row.downloaded ? (
+                        <>
+                          <CheckCircle2 class="h-3.5 w-3.5 text-[#00BD78]" />
+                          <span>Downloaded</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download class="h-3.5 w-3.5 text-slate-500" />
+                          <span>Download</span>
+                        </>
+                      )}
+                    </button>
+                  </td>
+
+                  <!-- SRS Column: Uploaded or Waiting -->
+                  <td class="px-5 py-4">
+                    <button
+                      type="button"
+                      class={`transmission-toggle inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer select-none ${
+                        row.srs_sent
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400'
+                          : 'border-amber-200 bg-amber-50/70 text-amber-700 dark:border-amber-800/80 dark:bg-amber-950/30 dark:text-amber-400'
+                      }`}
+                      data-target="SRS"
+                      data-doc-id={row.doc_id}
+                      data-status={row.srs_sent ? 'uploaded' : 'waiting'}
+                      title="Click to toggle SRS status (Uploaded / Waiting)"
+                    >
+                      {row.srs_sent ? (
+                        <>
+                          <CheckCircle2 class="h-3.5 w-3.5 text-emerald-600" />
+                          <span>Uploaded</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock class="h-3.5 w-3.5 text-amber-500" />
+                          <span>Waiting…</span>
+                        </>
+                      )}
+                    </button>
+                  </td>
+
+                  <!-- ANRT Column: Sent or Waiting if suspended -->
+                  <td class="px-5 py-4">
+                    {row.domain_status === 'suspended' ? (
+                      <button
+                        type="button"
+                        class={`transmission-toggle inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer select-none ${
+                          row.anrt_sent
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400'
+                            : 'border-amber-200 bg-amber-50/70 text-amber-700 dark:border-amber-800/80 dark:bg-amber-950/30 dark:text-amber-400'
+                        }`}
+                        data-target="ANRT"
+                        data-doc-id={row.doc_id}
+                        data-status={row.anrt_sent ? 'sent' : 'waiting'}
+                        title="Click to toggle ANRT status (Suspended domain)"
+                      >
+                        {row.anrt_sent ? (
+                          <>
+                            <CheckCircle2 class="h-3.5 w-3.5 text-emerald-600" />
+                            <span>Sent</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock class="h-3.5 w-3.5 text-amber-500" />
+                            <span>Waiting…</span>
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      row.anrt_sent ? (
+                        <button
+                          type="button"
+                          class="transmission-toggle inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400 px-3 py-1.5 text-xs font-bold transition-all cursor-pointer select-none"
+                          data-target="ANRT"
+                          data-doc-id={row.doc_id}
+                          data-status="sent"
+                          title="Click to toggle ANRT status"
+                        >
+                          <CheckCircle2 class="h-3.5 w-3.5 text-emerald-600" />
+                          <span>Sent</span>
+                        </button>
+                      ) : (
+                        <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-400 dark:text-slate-500 select-none" title="Domain is active — ANRT transmission not required">
+                          <span>Not Required</span>
+                        </span>
+                      )
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )}
+
+  </div>
+</AppLayout>
+
+<script>
+  // Copy domain name to clipboard
+  document.querySelectorAll('.copy-domain-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const domain = (btn as HTMLElement).dataset.domain;
+      if (!domain) return;
+
+      try {
+        await navigator.clipboard.writeText(domain);
+        const copyIcon = btn.querySelector('.copy-icon');
+        const checkIcon = btn.querySelector('.check-icon');
+        copyIcon?.classList.add('hidden');
+        checkIcon?.classList.remove('hidden');
+
+        setTimeout(() => {
+          copyIcon?.classList.remove('hidden');
+          checkIcon?.classList.add('hidden');
+        }, 1500);
+      } catch (err) {
+        console.error('Failed to copy domain:', err);
+      }
+    });
+  });
+
+  // Make rows clickable — navigate to /domains/add?domain=...
+  document.querySelectorAll('tr[data-href]').forEach(row => {
+    row.addEventListener('click', (e) => {
+      // Don't navigate when clicking interactive elements
+      if ((e.target as HTMLElement).closest('button, a, input, label')) return;
+      const href = (row as HTMLElement).dataset.href;
+      if (href) window.location.href = href;
+    });
+  });
+
+  // Mark document as downloaded in UI
+  function markDocAsDownloaded(docId: string | number) {
+    const btn = document.querySelector(`.download-doc-btn[data-doc-id="${docId}"]`);
+    if (btn) {
+      btn.className = 'download-doc-btn inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 hover:border-[#00BD78] px-3 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-xs';
+      btn.innerHTML = `<svg class="h-3.5 w-3.5 text-[#00BD78]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg><span>Downloaded</span>`;
+      (btn as HTMLElement).dataset.downloaded = '1';
+    }
+  }
+
+  // Single document download — use hidden <a> so it doesn't navigate away
+  document.querySelectorAll('.download-doc-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const docId = (btn as HTMLElement).dataset.docId;
+      if (!docId) return;
+
+      const a = document.createElement('a');
+      a.href = `/api/download-documents?id=${docId}`;
+      a.download = '';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+
+      // Optimistically update UI to Downloaded
+      markDocAsDownloaded(docId);
+    });
+  });
+
+  // Checkbox selection & batch download
+  const selectAllCb = document.getElementById('select-all-cb') as HTMLInputElement | null;
+  const downloadSelectedBtn = document.getElementById('download-selected-btn') as HTMLButtonElement | null;
+  const downloadSelectedLabel = document.getElementById('download-selected-label');
+  const bulkDownloadZipBtn = document.getElementById('bulk-download-zip-btn') as HTMLButtonElement | null;
+  const bulkDownloadZipLabel = document.getElementById('bulk-download-zip-label');
+
+  function getCheckedDocIds(): number[] {
+    const checked = document.querySelectorAll<HTMLInputElement>('.row-cb:checked');
+    const ids: number[] = [];
+    checked.forEach(cb => {
+      const id = Number(cb.dataset.docId);
+      if (!isNaN(id) && id > 0) ids.push(id);
+    });
+    return ids;
+  }
+
+  function getAllVisibleDocIds(): number[] {
+    const ids: number[] = [];
+    document.querySelectorAll<HTMLTableRowElement>('#transmission-tbody tr[data-doc-id]').forEach(row => {
+      if (row.style.display !== 'none') {
+        const id = Number(row.dataset.docId);
+        if (!isNaN(id) && id > 0) ids.push(id);
+      }
+    });
+    return ids;
+  }
+
+  function updateSelectionUI() {
+    const checkedIds = getCheckedDocIds();
+    const count = checkedIds.length;
+
+    const labelText = count > 0 ? `Bulk Download ZIP (${count})` : 'Bulk Download as ZIP';
+    if (downloadSelectedLabel) downloadSelectedLabel.textContent = labelText;
+    if (bulkDownloadZipLabel) bulkDownloadZipLabel.textContent = labelText;
+
+    if (selectAllCb) {
+      const allVisibleCbs = Array.from(document.querySelectorAll<HTMLInputElement>('.row-cb')).filter(
+        cb => cb.closest('tr')?.style.display !== 'none'
+      );
+      selectAllCb.checked = allVisibleCbs.length > 0 && allVisibleCbs.every(cb => cb.checked);
+    }
+  }
+
+  selectAllCb?.addEventListener('change', (e) => {
+    e.stopPropagation();
+    const isChecked = selectAllCb.checked;
+    document.querySelectorAll<HTMLInputElement>('.row-cb').forEach(cb => {
+      const row = cb.closest('tr');
+      if (row && row.style.display !== 'none') {
+        cb.checked = isChecked;
+      }
+    });
+    updateSelectionUI();
+  });
+
+  document.querySelectorAll<HTMLInputElement>('.row-cb').forEach(cb => {
+    cb.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+    cb.addEventListener('change', () => {
+      updateSelectionUI();
+    });
+  });
+
+  async function triggerBulkDownload() {
+    let docIds = getCheckedDocIds();
+    if (docIds.length === 0) {
+      docIds = getAllVisibleDocIds();
+    }
+    if (docIds.length === 0) {
+      alert('No documents available to download.');
+      return;
+    }
+
+    const prevCardLabel = downloadSelectedLabel?.textContent;
+    const prevHeaderLabel = bulkDownloadZipLabel?.textContent;
+
+    if (downloadSelectedLabel) downloadSelectedLabel.textContent = 'Generating ZIP…';
+    if (bulkDownloadZipLabel) bulkDownloadZipLabel.textContent = 'Generating ZIP…';
+    if (downloadSelectedBtn) downloadSelectedBtn.disabled = true;
+    if (bulkDownloadZipBtn) bulkDownloadZipBtn.disabled = true;
+
+    try {
+      const res = await fetch('/api/download-documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ docIds })
+      });
+
+      if (!res.ok) throw new Error(`Download failed: ${res.statusText}`);
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="?([^";]+)"?/);
+      a.download = match ? decodeURIComponent(match[1]) : `SRS_Documents_${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+
+      // Mark all downloaded docs as downloaded in UI
+      docIds.forEach(id => markDocAsDownloaded(id));
+    } catch (err) {
+      console.error('Batch download failed:', err);
+      alert('Failed to download documents.');
+    } finally {
+      if (downloadSelectedBtn) downloadSelectedBtn.disabled = false;
+      if (bulkDownloadZipBtn) bulkDownloadZipBtn.disabled = false;
+      if (downloadSelectedLabel && prevCardLabel) downloadSelectedLabel.textContent = prevCardLabel;
+      if (bulkDownloadZipLabel && prevHeaderLabel) bulkDownloadZipLabel.textContent = prevHeaderLabel;
+    }
+  }
+
+  downloadSelectedBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    triggerBulkDownload();
+  });
+
+  bulkDownloadZipBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    triggerBulkDownload();
+  });
+
+  // Search / filter rows
+  const searchInput = document.getElementById('transmission-search') as HTMLInputElement | null;
+  const tbody = document.getElementById('transmission-tbody');
+  const countBadge = document.getElementById('transmission-count');
+  const totalDocs = tbody ? tbody.querySelectorAll('tr[data-href]').length : 0;
+
+  searchInput?.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    if (!tbody) return;
+
+    let visible = 0;
+    tbody.querySelectorAll<HTMLTableRowElement>('tr[data-href]').forEach(row => {
+      const text = row.textContent?.toLowerCase() ?? '';
+      const match = !q || text.includes(q);
+      row.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+
+    // Update count badge
+    if (countBadge) {
+      countBadge.textContent = q
+        ? `${visible} of ${totalDocs} document${totalDocs !== 1 ? 's' : ''}`
+        : `${totalDocs} document${totalDocs !== 1 ? 's' : ''}`;
+    }
+
+    // Update select-all state based on visible items
+    updateSelectionUI();
+
+    // Show/hide empty-search notice
+    let emptyNotice = tbody.querySelector<HTMLTableRowElement>('#search-empty-row');
+    if (visible === 0 && q) {
+      if (!emptyNotice) {
+        emptyNotice = document.createElement('tr');
+        emptyNotice.id = 'search-empty-row';
+        emptyNotice.innerHTML = `<td colspan="8" class="px-6 py-12 text-center text-sm text-slate-400 dark:text-slate-500">No results for "<span class="font-semibold text-slate-600 dark:text-slate-300">${q}</span>"</td>`;
+        tbody.appendChild(emptyNotice);
+      } else {
+        (emptyNotice.querySelector('span') as HTMLElement).textContent = q;
+        emptyNotice.style.display = '';
+      }
+    } else if (emptyNotice) {
+      emptyNotice.style.display = 'none';
+    }
+  });
+
+  // Toggle SRS (Uploaded/Waiting) or ANRT (Sent/Waiting) transmission status
+  document.querySelectorAll('.transmission-toggle').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = (btn as HTMLElement).dataset.target as 'SRS' | 'ANRT';
+      const docId = (btn as HTMLElement).dataset.docId;
+      const currentStatus = (btn as HTMLElement).dataset.status;
+
+      let newStatus: string;
+      if (target === 'SRS') {
+        newStatus = currentStatus === 'uploaded' ? 'waiting' : 'uploaded';
+      } else {
+        newStatus = currentStatus === 'sent' ? 'waiting' : 'sent';
+      }
+
+      (btn as HTMLElement).dataset.status = newStatus;
+
+      // Update visual state immediately (optimistic)
+      const isPositive = (newStatus === 'uploaded' || newStatus === 'sent');
+      btn.className = `transmission-toggle inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer select-none ${
+        isPositive
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400'
+          : 'border-amber-200 bg-amber-50/70 text-amber-700 dark:border-amber-800/80 dark:bg-amber-950/30 dark:text-amber-400'
+      }`;
+
+      const label = target === 'SRS'
+        ? (isPositive ? 'Uploaded' : 'Waiting…')
+        : (isPositive ? 'Sent' : 'Waiting…');
+
+      btn.innerHTML = isPositive
+        ? `<svg class="h-3.5 w-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg><span>${label}</span>`
+        : `<svg class="h-3.5 w-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${label}</span>`;
+
+      // Persist via API
+      if (docId) {
+        try {
+          await fetch('/api/transmission-status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ docId: Number(docId), target, status: newStatus })
+          });
+        } catch (err) {
+          console.error('Failed to persist transmission status:', err);
+        }
+      }
+    });
+  });
+</script>

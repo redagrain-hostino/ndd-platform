@@ -3978,98 +3978,7 @@ export const mockLateDocuments: LateDocument[] = [
   ...transmittedDocs
 ];
 
-export const mockTickets: Ticket[] = [
-  {
-    id: 'TCK-8092',
-    ticketNumber: '#TCK-8092',
-    subject: 'Identity Verification: CIN document rejected (illegible recto)',
-    category: 'ANRT_KYC',
-    priority: 'urgent',
-    status: 'open',
-    clientName: 'Mehdi Benabdeljalil',
-    clientEmail: 'mehdi.benabdeljalil@gmail.com',
-    domainName: 'benabdeljalil-consulting.ma',
-    createdAt: '2026-09-15 14:20',
-    updatedAt: '2026-09-15 15:45',
-    lastMessageSnippet: 'I uploaded a clearer scan of my National ID (CIN BE198273). Please validate before suspension.',
-    unreadCount: 1
-  },
-  {
-    id: 'TCK-8089',
-    ticketNumber: '#TCK-8089',
-    subject: 'Update Registre du Commerce (RC) after company address change',
-    category: 'ANRT_KYC',
-    priority: 'high',
-    status: 'open',
-    clientName: 'Atlas Cloud Technologies',
-    clientEmail: 'admin@atlascloud.ma',
-    domainName: 'atlascloud.co.ma',
-    createdAt: '2026-09-15 11:10',
-    updatedAt: '2026-09-15 13:00',
-    lastMessageSnippet: 'We have updated our RC number at Tribunal de Commerce de Casablanca. New document attached.',
-    unreadCount: 0
-  },
-  {
-    id: 'TCK-8075',
-    ticketNumber: '#TCK-8075',
-    subject: 'Domain suspension warning for fes-ceramics.ma',
-    category: 'ANRT_KYC',
-    priority: 'urgent',
-    status: 'open',
-    clientName: 'Hamza Fassi Fihri',
-    clientEmail: 'h.fassifihri@outlook.com',
-    domainName: 'fes-ceramics.ma',
-    createdAt: '2026-09-14 16:05',
-    updatedAt: '2026-09-15 09:12',
-    lastMessageSnippet: 'Hostino Support: We sent an urgent notification. Your CIN is expired, please upload your renewed CIN.',
-    unreadCount: 0
-  },
-  {
-    id: 'TCK-8064',
-    ticketNumber: '#TCK-8064',
-    subject: 'Certificate of domain ownership for banking validation',
-    category: 'OWNERSHIP_PROOF',
-    priority: 'medium',
-    status: 'closed',
-    clientName: 'Sahara Green Energy SA',
-    clientEmail: 'contact@saharagreen.ma',
-    domainName: 'saharagreen.ma',
-    createdAt: '2026-09-13 10:30',
-    updatedAt: '2026-09-14 17:00',
-    lastMessageSnippet: 'Hostino Support: The ANRT validated certificate has been generated and sent to your email.',
-    unreadCount: 0
-  },
-  {
-    id: 'TCK-8051',
-    ticketNumber: '#TCK-8051',
-    subject: 'Renewed CIN uploaded and approved by ANRT',
-    category: 'ANRT_KYC',
-    priority: 'low',
-    status: 'closed',
-    clientName: 'Kenza Tazi',
-    clientEmail: 'kenza.tazi@gmail.com',
-    domainName: 'marrakech-riads-luxury.ma',
-    createdAt: '2026-09-12 09:00',
-    updatedAt: '2026-09-13 11:30',
-    lastMessageSnippet: 'Hostino Support: Your CIN has been validated and synced to SRS and ANRT. Domain is secured.',
-    unreadCount: 0
-  },
-  {
-    id: 'TCK-8040',
-    ticketNumber: '#TCK-8040',
-    subject: 'Transfer auth code request for tangier-trade.ma',
-    category: 'TECHNICAL',
-    priority: 'medium',
-    status: 'closed',
-    clientName: 'Karim Bennani',
-    clientEmail: 'bennani@tangier-trade.ma',
-    domainName: 'tangier-trade.ma',
-    createdAt: '2026-09-10 15:20',
-    updatedAt: '2026-09-11 16:40',
-    lastMessageSnippet: 'Hostino Support: EPP transfer authorization code dispatched to administrative contact email.',
-    unreadCount: 0
-  }
-];
+export const mockTickets: Ticket[] = [];
 
 export const mockVerifications: DocumentVerification[] = [
   {
@@ -4732,7 +4641,7 @@ export const mockTasks: Task[] = [
     attachments: [
       { id: 'att-3', fileName: 'anrt_warning_notice.pdf', fileSize: '410 KB', fileType: 'pdf' }
     ],
-    link: '/late-documents',
+    link: '/transmission',
     createdAt: '2026-09-18T10:15:00Z'
   },
   {
@@ -4749,7 +4658,7 @@ export const mockTasks: Task[] = [
     attachments: [
       { id: 'att-4', fileName: 'srs_batch_export_manifest.sheet', fileSize: '245 KB', fileType: 'sheet' }
     ],
-    link: '/late-documents',
+    link: '/transmission',
     createdAt: '2026-09-17T14:20:00Z'
   },
   {
@@ -4846,7 +4755,7 @@ export const mockTasks: Task[] = [
     assignees: ['Sara El Amrani', 'Reda Grain'],
     assignedTo: 'Sara El Amrani',
     domainName: 'Batch #44',
-    link: '/late-documents',
+    link: '/transmission',
     createdAt: '2026-09-15T09:00:00Z'
   }
 ];

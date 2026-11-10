@@ -22,3 +22,14 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# SQLite database
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+
+# Scratch scripts
+scratch/
+
+# Uploaded documents (stored locally, not in git)
+data/uploads/

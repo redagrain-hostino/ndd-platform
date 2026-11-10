@@ -129,7 +129,7 @@ const gridSteps = [0, 50, 100, 140];
               text-anchor="end" 
               fill="#203F5B"
               fill-opacity="0.5"
-              class="text-[10px] font-mono"
+              class="text-xs font-mono"
             >
               {val}
             </text>
@@ -148,7 +148,7 @@ const gridSteps = [0, 50, 100, 140];
             text-anchor="middle"
             fill="#203F5B"
             fill-opacity="0.6"
-            class="text-[10px] font-mono font-medium"
+            class="text-xs font-mono font-medium"
           >
             Day {dayNum}
           </text>
@@ -217,7 +217,7 @@ const gridSteps = [0, 50, 100, 140];
       id="chart-tooltip"
       class="pointer-events-none absolute hidden -translate-x-1/2 -translate-y-full rounded-xl border border-[#00BD78]/30 bg-[#203F5B] px-3.5 py-2 text-xs text-white shadow-xl transition-all duration-75"
     >
-      <div id="tooltip-day" class="font-bold text-[#F8F8F8] pb-1 font-mono text-[11px] border-b border-white/10 mb-1"></div>
+      <div id="tooltip-day" class="font-bold text-[#F8F8F8] pb-1 font-mono text-xs border-b border-white/10 mb-1"></div>
       <div class="flex items-center gap-3">
         <span class="text-[#00BD78] font-semibold">This: <strong id="tooltip-this" class="text-white font-mono"></strong></span>
         <span class="text-slate-300">Last: <strong id="tooltip-last" class="text-[#F8F8F8] font-mono"></strong></span>

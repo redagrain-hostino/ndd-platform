@@ -21,8 +21,13 @@ import {
   ShieldCheck, 
   AlertTriangle,
   X,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Copy,
+  ClipboardPaste
 } from '@lucide/astro';
+const initialDomain = Astro.url.searchParams.get('domain') || '';
+const initialClient = Astro.url.searchParams.get('client') || '';
+const initialEmail = Astro.url.searchParams.get('email') || '';
 ---
 
 <AppLayout 
@@ -60,7 +65,7 @@ import {
             </div>
             <div>
               <h2 class="text-lg font-black text-slate-900 dark:text-white">Compose Resolution Email / New Ticket</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                 This message will be dispatched directly to the registrant's personal email inbox.
               </p>
             </div>
@@ -70,9 +75,20 @@ import {
             
             <!-- Target Domain Reference -->
             <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                Target Domain Name *
-              </label>
+              <div class="flex items-center justify-between mb-2">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Target Domain Name *
+                </label>
+                <button
+                  type="button"
+                  id="btn-load-nxdomain-bulk"
+                  class="text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400 flex items-center gap-1 cursor-pointer transition-colors"
+                  title="Load all domains marked with NXDOMAIN_NO_DOCS badge from database for a bulk ticket"
+                >
+                  <AlertTriangle class="h-3 w-3" />
+                  <span>Load NXDomain Badge Domains</span>
+                </button>
+              </div>
               <div class="relative">
                 <Globe class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
                 <input
@@ -80,17 +96,36 @@ import {
                   id="input-domain"
                   name="domainName"
                   required
+                  value={initialDomain}
                   placeholder="e.g. entreprise-maroc.ma"
-                  class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-xs font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-44 text-xs font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
+                <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                  <!-- WHOIS lookup status badge -->
+                  <div id="whois-fetch-status" class="hidden items-center gap-1.5 pointer-events-none select-none">
+                    <!-- populated by JS -->
+                  </div>
+
+                  <!-- Paste domain button -->
+                  <button
+                    type="button"
+                    id="paste-domain-btn"
+                    title="Paste domain from clipboard"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:text-[#00BD78] hover:border-[#00BD78] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-[#00BD78] dark:hover:border-[#00BD78] transition-all shadow-2xs cursor-pointer select-none"
+                  >
+                    <ClipboardPaste class="h-3.5 w-3.5" id="paste-domain-icon" />
+                    <span id="paste-domain-text">Paste</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             <!-- Recipient Name, Email & CC -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                  Registrant Name *
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2 flex items-center justify-between gap-2">
+                  <span>Registrant Name *</span>
+                  <span id="name-autofill-badge" class="hidden text-[9px] font-bold text-[#00BD78] uppercase tracking-wider animate-pulse">● WHOIS</span>
                 </label>
                 <div class="relative">
                   <User class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
@@ -99,6 +134,7 @@ import {
                     id="input-client-name"
                     name="clientName"
                     required
+                    value={initialClient}
                     placeholder="Full Name / Company Representative"
                     class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
@@ -106,8 +142,9 @@ import {
               </div>
 
               <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                  Registrant Email *
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2 flex items-center justify-between gap-2">
+                  <span>Registrant Email *</span>
+                  <span id="email-autofill-badge" class="hidden text-[9px] font-bold text-[#00BD78] uppercase tracking-wider animate-pulse">● WHOIS</span>
                 </label>
                 <div class="relative">
                   <Mail class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
@@ -116,6 +153,7 @@ import {
                     id="input-client-email"
                     name="clientEmail"
                     required
+                    value={initialEmail}
                     placeholder="registrant@domain.ma"
                     class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
@@ -141,128 +179,92 @@ import {
               </div>
             </div>
 
-            <!-- Predefined Template Quick Selector (The 5 Platform Templates) -->
-            <div class="space-y-2.5 pt-1">
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Resolution Templates (Optional Quick Fill)
-              </label>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" id="template-quick-buttons">
-                <!-- 1. CIN Personne Physique -->
-                <button
-                  type="button"
-                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#00BD78] hover:bg-emerald-50/40 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
-                  data-template-key="cin_personne_physique"
-                >
-                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800">
-                    <User class="h-4 w-4 text-[#00BD78]" />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">1. CIN (Non RC)</span>
-                    <span class="block text-[10px] text-slate-400 truncate">Personne physique</span>
-                  </div>
-                </button>
-
-                <!-- 2. RC Société -->
-                <button
-                  type="button"
-                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#203F5B] hover:bg-slate-100/60 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
-                  data-template-key="rc_societe"
-                >
-                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700">
-                    <Building class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">2. RC Société</span>
-                    <span class="block text-[10px] text-slate-400 truncate">Registre de commerce</span>
-                  </div>
-                </button>
-
-                <!-- 3. Discordance Titulaire -->
-                <button
-                  type="button"
-                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#00BD78] hover:bg-emerald-50/40 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
-                  data-template-key="discordance_titulaire"
-                >
-                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800">
-                    <UserX class="h-4 w-4 text-[#00BD78]" />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">3. Discordance</span>
-                    <span class="block text-[10px] text-slate-400 truncate">Nom non conforme</span>
-                  </div>
-                </button>
-
-                <!-- 4. Pièce d'Identité (Recto/Verso) -->
-                <button
-                  type="button"
-                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#203F5B] hover:bg-slate-100/60 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
-                  data-template-key="cin_recto_verso"
-                >
-                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:border-slate-700">
-                    <FileWarning class="h-4 w-4 text-[#203F5B] dark:text-sky-400" />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">4. CIN Recto/Verso</span>
-                    <span class="block text-[10px] text-slate-400 truncate">Pièce valide 2 faces</span>
-                  </div>
-                </button>
-
-                <!-- 5. RC (Non Certificat Négatif) -->
-                <button
-                  type="button"
-                  class="tpl-btn flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-[#00BD78] hover:bg-emerald-50/40 text-left transition-all dark:border-slate-800 dark:bg-slate-800/80 cursor-pointer shadow-2xs"
-                  data-template-key="rc_non_certificat_negatif"
-                >
-                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800">
-                    <FileText class="h-4 w-4 text-[#00BD78]" />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">5. RC (Non Certif.)</span>
-                    <span class="block text-[10px] text-slate-400 truncate">Non certif. négatif</span>
-                  </div>
-                </button>
-              </div>
-            </div>
 
             <!-- Subject Line -->
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                 Email Subject *
               </label>
-              <input
-                type="text"
-                id="input-subject"
-                name="subject"
-                required
-                placeholder="Vérification d'identité du titulaire"
-                class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 px-4 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              />
+              <div class="relative flex items-center">
+                <input
+                  type="text"
+                  id="input-subject"
+                  name="subject"
+                  required
+                  placeholder="Vérification d'identité du titulaire"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-4 pr-24 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+                <button
+                  type="button"
+                  id="copy-subject-btn"
+                  title="Copy subject without formatting for Gmail"
+                  class="absolute right-2.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:text-[#00BD78] hover:border-[#00BD78] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-[#00BD78] dark:hover:border-[#00BD78] transition-all shadow-2xs cursor-pointer select-none"
+                >
+                  <Copy class="h-3.5 w-3.5" />
+                  <span>Copy</span>
+                </button>
+              </div>
             </div>
 
             <!-- Email Body Content -->
             <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                Email Message Body *
-              </label>
-              <textarea
-                id="input-snippet"
-                name="snippet"
-                required
-                rows="8"
-                placeholder="Write resolution email message or compliance instructions..."
-                class="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-sans font-medium text-slate-900 leading-relaxed placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              ></textarea>
+              <div class="flex items-center justify-between mb-2">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Email Message Body *
+                </label>
+                <!-- Contextual Singular/Plural switch for Template 7 -->
+                <div id="body-gram-switch" class="hidden items-center gap-1.5">
+                  <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">7. Activation NDD :</span>
+                  <div class="inline-flex rounded-lg bg-slate-200/80 dark:bg-slate-700 p-0.5">
+                    <button
+                      type="button"
+                      id="btn-body-singular"
+                      class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer bg-white text-slate-900 shadow-xs dark:bg-slate-600 dark:text-white"
+                      title="Format singulier (1 nom de domaine)"
+                    >
+                      Singulier
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-body-plural"
+                      class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      title="Format pluriel (plusieurs noms de domaine)"
+                    >
+                      Pluriel
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="relative">
+                <textarea
+                  id="input-snippet"
+                  name="snippet"
+                  required
+                  rows="8"
+                  placeholder="Write resolution email message or compliance instructions..."
+                  class="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 pr-24 text-sm font-sans font-medium text-slate-900 leading-relaxed placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                ></textarea>
+                <button
+                  type="button"
+                  id="copy-body-btn"
+                  title="Copy message body without formatting for Gmail"
+                  class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:text-[#00BD78] hover:border-[#00BD78] dark:border-slate-700 dark:bg-slate-800/95 dark:text-slate-300 dark:hover:text-[#00BD78] dark:hover:border-[#00BD78] transition-all shadow-2xs cursor-pointer select-none"
+                >
+                  <Copy class="h-3.5 w-3.5" />
+                  <span>Copy</span>
+                </button>
+              </div>
             </div>
 
             <!-- Visual Email Signature Preview Card -->
             <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40 space-y-2">
               <div class="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
-                <span class="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <span class="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                   <ShieldCheck class="h-3.5 w-3.5 text-[#00BD78]" />
                   <span>Fixed Email Signature</span>
                 </span>
-                <span class="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+                <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-mono font-bold text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
                   AUTO-APPENDED TO OUTBOUND EMAILS
                 </span>
               </div>
@@ -319,68 +321,149 @@ import {
       </div>
 
       <!-- Right: Registrant & Compliance Context Sidebar -->
-      <div class="lg:col-span-4 space-y-6">
+      <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-6 lg:self-start lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
         
-        <!-- Live Preview Summary Card -->
+        <!-- Resolution Templates Card -->
         <div class="rounded-3xl border border-slate-200/90 bg-white p-7 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-5">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
             <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-              Dispatch Details
+              Resolution Templates
             </h3>
           </div>
 
-          <div class="space-y-4 text-xs">
-            <div>
-              <p class="text-[10px] font-bold text-slate-400 uppercase">From</p>
-              <p class="font-bold text-slate-800 dark:text-slate-200 mt-1">
-                Reda GRAIN &bull; Account Manager &bull; info@hostino.com
-              </p>
-            </div>
+          <div class="space-y-2">
+            <div class="grid grid-cols-1 gap-2" id="template-quick-buttons">
+              <!-- 1. CIN Personne Physique -->
+              <button
+                type="button"
+                class="tpl-btn flex items-start gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 text-left transition-all dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-500 dark:hover:bg-slate-800 cursor-pointer shadow-2xs"
+                data-template-key="cin_personne_physique"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 mt-0.5">
+                  <User class="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">1. CIN — Personne physique</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Domaine enregistré au nom d'un individu — demander la CIN, pas le RC.</span>
+                </div>
+              </button>
 
-            <div>
-              <p class="text-[10px] font-bold text-slate-400 uppercase">To (Registrant)</p>
-              <p id="preview-client" class="font-bold text-slate-800 dark:text-slate-200 mt-1 truncate">
-                —
-              </p>
-            </div>
+              <!-- 2. RC Societe -->
+              <button
+                type="button"
+                class="tpl-btn flex items-start gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 text-left transition-all dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-500 dark:hover:bg-slate-800 cursor-pointer shadow-2xs"
+                data-template-key="rc_societe"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 mt-0.5">
+                  <Building class="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">2. RC — Société</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Domaine enregistré au nom d'une société — demander le registre de commerce.</span>
+                </div>
+              </button>
 
-            <div>
-              <p class="text-[10px] font-bold text-slate-400 uppercase">CC</p>
-              <p class="font-mono font-bold text-slate-700 dark:text-slate-300 mt-1 truncate">
-                y.berrada@hostino.com
-              </p>
-            </div>
+              <!-- 3. Discordance Titulaire -->
+              <button
+                type="button"
+                class="tpl-btn flex items-start gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 text-left transition-all dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-500 dark:hover:bg-slate-800 cursor-pointer shadow-2xs"
+                data-template-key="discordance_titulaire"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 mt-0.5">
+                  <UserX class="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">3. Discordance titulaire</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Le document fourni ne correspond pas au nom du titulaire enregistré.</span>
+                </div>
+              </button>
 
-            <div>
-              <p class="text-[10px] font-bold text-slate-400 uppercase">Associated Domain</p>
-              <p id="preview-domain" class="font-mono font-bold text-[#203F5B] dark:text-[#00BD78] mt-1 truncate">
-                —
-              </p>
+              <!-- 4. CIN Recto/Verso -->
+              <button
+                type="button"
+                class="tpl-btn flex items-start gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 text-left transition-all dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-500 dark:hover:bg-slate-800 cursor-pointer shadow-2xs"
+                data-template-key="cin_recto_verso"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 mt-0.5">
+                  <FileWarning class="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">4. CIN recto &amp; verso</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">La pièce d'identité doit être fournie des deux côtés (recto et verso).</span>
+                </div>
+              </button>
+
+              <!-- 5. RC (Non Certificat Negatif) -->
+              <button
+                type="button"
+                class="tpl-btn flex items-start gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 text-left transition-all dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-500 dark:hover:bg-slate-800 cursor-pointer shadow-2xs"
+                data-template-key="rc_non_certificat_negatif"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 mt-0.5">
+                  <FileText class="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">5. RC — Pas un certificat négatif</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Demander le RC de la société, et non un certificat négatif.</span>
+                </div>
+              </button>
+
+              <!-- 6. Changement de Titulaire -->
+              <button
+                type="button"
+                class="tpl-btn flex items-start gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 text-left transition-all dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-500 dark:hover:bg-slate-800 cursor-pointer shadow-2xs"
+                data-template-key="changement_titulaire"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 mt-0.5">
+                  <FileSpreadsheet class="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">6. Changement de titulaire</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Procédure complète de transfert du domaine au nom d'une société. Une facture sera générée.</span>
+                </div>
+              </button>
+
+              <!-- 7. Activation SRS (Urgent) -->
+              <div class="rounded-2xl border border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 transition-all shadow-2xs overflow-hidden">
+                <button
+                  type="button"
+                  class="tpl-btn w-full flex items-start gap-3 p-3 text-left transition-all cursor-pointer"
+                  data-template-key="activation_srs"
+                >
+                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 mt-0.5">
+                    <AlertTriangle class="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">7. Activation NDD</span>
+                    <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Vérification et activation urgente des justificatifs téléversés sur SRS.</span>
+                  </div>
+                </button>
+
+                <!-- Singular / Plural Switch -->
+                <div class="flex items-center justify-between px-3 py-1.5 bg-slate-50 dark:bg-slate-900/40 border-t border-slate-100 dark:border-slate-700/60">
+                  <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Mode :</span>
+                  <div class="inline-flex rounded-lg bg-slate-200/80 dark:bg-slate-700 p-0.5">
+                    <button
+                      type="button"
+                      id="btn-activation-singular"
+                      class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer bg-white text-slate-900 shadow-xs dark:bg-slate-600 dark:text-white"
+                      title="Format singulier (1 nom de domaine)"
+                    >
+                      Singulier
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-activation-plural"
+                      class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      title="Format pluriel (plusieurs noms de domaine)"
+                    >
+                      Pluriel
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-
-        <!-- How it Works Notice Card -->
-        <div class="rounded-3xl border border-slate-200/80 bg-slate-50/70 p-7 dark:border-slate-800 dark:bg-slate-800/40 space-y-4 text-xs">
-          <div class="flex items-center gap-2 text-slate-900 dark:text-white font-bold">
-            <ShieldCheck class="h-4.5 w-4.5 text-[#00BD78]" />
-            <span>Two-Way Email Threading</span>
-          </div>
-
-          <ul class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            <li class="flex items-start gap-2">
-              <span class="text-[#00BD78] font-bold text-sm">•</span>
-              <span>The client receives an official email with domain details.</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-[#00BD78] font-bold text-sm">•</span>
-              <span>They can reply directly with attachments from their regular email app (Gmail, Outlook).</span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="text-[#00BD78] font-bold text-sm">•</span>
-              <span>All incoming replies and documents will automatically appear in your ticket stream.</span>
-            </li>
-          </ul>
         </div>
 
       </div>
@@ -411,7 +494,32 @@ import {
     rc_non_certificat_negatif: (domain, client) => ({
       subject: `Vérification d'identité du titulaire ${domain || 'xxxx.ma'}`,
       body: `Bonjour,\n\nLe nom de domaine ${domain || 'xxxx.ma'} est enregistré au nom d’une société.\n\nPar conséquent, merci de fournir une copie du Registre de Commerce (RC) de la société, et non un certificat négatif.\n\nCordialement,`
-    })
+    }),
+    changement_titulaire: (domain, client) => ({
+      subject: `Changement de titulaire — ${domain || 'xxxx.ma'}`,
+      body: `Bonjour,\n\nMerci pour votre retour.\n\nIl est tout à fait possible de modifier le titulaire du nom de domaine ${domain || 'xxxx.ma'} afin qu'il soit enregistré au nom de votre société.\n\nLa procédure est la suivante :\n\n1. Nous transmettre une pièce d'identité valide (CIN ou passeport) du titulaire actuel.\n2. Nous transmettre le Registre de Commerce (RC) de la société.\n3. Le titulaire actuel ainsi que le nouveau titulaire doivent remplir et signer le formulaire de changement de titulaire.\n4. Régler les frais de changement de titulaire. Une facture sera générée dans votre espace client.\n\nUne fois les documents et le règlement reçus, nous soumettrons la demande de changement de titulaire à l'ANRT pour validation.\n\nAprès validation par l'ANRT, le nom de domaine sera enregistré au nom de la société.\n\nCordialement,`
+    }),
+    activation_srs: (domain, client) => {
+      if (activationGrammarMode === 'singular') {
+        const cleanDomain = domain ? (domain.includes(',') ? domain.split(',')[0].trim() : domain.trim()) : '';
+        return {
+          subject: `URGENT – Vérification et activation du nom de domaine${cleanDomain ? ` ${cleanDomain}` : ''}`,
+          body: `Bonjour,\n\nLes documents justificatifs du nom de domaine suivant ont été téléversés sur SRS pour votre examen.\nMerci de bien vouloir procéder à sa vérification et à son activation :\n${cleanDomain || '[domain.ma]'}\n\nCordialement,`
+        };
+      } else {
+        let domainsList = '[domain.ma]';
+        if (domain) {
+          const parts = domain.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+          if (parts.length > 0) {
+            domainsList = parts.map(d => d.startsWith('•') ? d : `• ${d}`).join('\n');
+          }
+        }
+        return {
+          subject: `URGENT – Vérification et activation des noms de domaine`,
+          body: `Bonjour,\n\nLes documents justificatifs des noms de domaine suivants ont été téléversés sur SRS pour votre examen.\nMerci de bien vouloir procéder à leur vérification et à leur activation :\n${domainsList}\n\nCordialement,`
+        };
+      }
+    }
   };
 
   const domainInput = document.getElementById('input-domain') as HTMLInputElement | null;
@@ -419,16 +527,26 @@ import {
   const emailInput = document.getElementById('input-client-email') as HTMLInputElement | null;
   const subjectInput = document.getElementById('input-subject') as HTMLInputElement | null;
   const snippetInput = document.getElementById('input-snippet') as HTMLTextAreaElement | null;
-  const previewClient = document.getElementById('preview-client');
-  const previewDomain = document.getElementById('preview-domain');
   const form = document.getElementById('full-ticket-form') as HTMLFormElement | null;
   const submitBtn = document.getElementById('submit-ticket-btn');
   const templateBtns = document.querySelectorAll('.tpl-btn');
 
   let activeTemplateKey = 'cin_personne_physique';
+  let activationGrammarMode: 'singular' | 'plural' = 'singular';
   let isUserManualEdit = false;
 
   function refreshTemplateContent(force = false) {
+    const bodyGramSwitch = document.getElementById('body-gram-switch');
+    if (bodyGramSwitch) {
+      if (activeTemplateKey === 'activation_srs') {
+        bodyGramSwitch.classList.remove('hidden');
+        bodyGramSwitch.classList.add('flex');
+      } else {
+        bodyGramSwitch.classList.add('hidden');
+        bodyGramSwitch.classList.remove('flex');
+      }
+    }
+
     const generator = templatesMap[activeTemplateKey];
     if (generator && subjectInput && snippetInput) {
       const d = domainInput?.value.trim() || '';
@@ -442,36 +560,204 @@ import {
     }
   }
 
-  function syncLiveSidebar() {
-    const d = domainInput?.value || '—';
-    const c = clientInput?.value || '';
-    const e = emailInput?.value || '';
+  // ── WHOIS Auto-fill: same /api/domain-check used in the WHOIS page ────────
+  let whoisDebounceTimer: any = null;
+  let lastFetchedDomain = '';
+  let isClientNameAutofilled = false;
+  let isClientEmailAutofilled = false;
 
-    if (previewDomain) previewDomain.textContent = d;
-    if (previewClient) {
-      if (c && e) {
-        previewClient.textContent = `${c} <${e}>`;
-      } else if (c) {
-        previewClient.textContent = c;
-      } else if (e) {
-        previewClient.textContent = e;
-      } else {
-        previewClient.textContent = '—';
+  const whoisStatusEl = document.getElementById('whois-fetch-status');
+  const nameAutofillBadge = document.getElementById('name-autofill-badge');
+  const emailAutofillBadge = document.getElementById('email-autofill-badge');
+
+  function setWhoisStatus(state: 'idle' | 'loading' | 'found' | 'not_found' | 'error') {
+    if (!whoisStatusEl) return;
+    if (state === 'idle') {
+      whoisStatusEl.classList.add('hidden');
+      whoisStatusEl.classList.remove('flex');
+      whoisStatusEl.innerHTML = '';
+      return;
+    }
+    whoisStatusEl.classList.remove('hidden');
+    whoisStatusEl.classList.add('flex');
+
+    const configs = {
+      loading: { html: '<svg class="h-3.5 w-3.5 animate-spin text-slate-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg><span class="text-slate-400 text-xs font-bold">Fetching…</span>' },
+      found:   { html: '<svg class="h-3.5 w-3.5 text-[#00BD78]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span class="text-[#00BD78] text-xs font-bold">WHOIS found</span>' },
+      not_found: { html: '<svg class="h-3.5 w-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span class="text-amber-600 dark:text-amber-400 text-xs font-bold">Not found</span>' },
+      error:   { html: '<svg class="h-3.5 w-3.5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg><span class="text-rose-600 dark:text-rose-400 text-xs font-bold">Lookup error</span>' },
+    };
+
+    whoisStatusEl.innerHTML = configs[state] ? configs[state].html : '';
+  }
+
+  function cleanDomainString(raw: string): string {
+    return raw
+      .trim()
+      .toLowerCase()
+      .replace(/^[a-z]+:\/\//i, '') // strip http://, https://, etc.
+      .replace(/^www\./i, '')
+      .split('/')[0]
+      .split('?')[0]
+      .split('#')[0]
+      .trim();
+  }
+
+  async function fetchWhoisForDomain(domain: string, force = false) {
+    const clean = cleanDomainString(domain);
+
+    if (!clean || !clean.includes('.')) {
+      setWhoisStatus('idle');
+      return;
+    }
+
+    if (!force && clean === lastFetchedDomain) return;
+    lastFetchedDomain = clean;
+
+    setWhoisStatus('loading');
+
+    // Reset autofill badges while loading
+    if (nameAutofillBadge) nameAutofillBadge.classList.add('hidden');
+    if (emailAutofillBadge) emailAutofillBadge.classList.add('hidden');
+
+    try {
+      const res = await fetch('/api/domain-check?domain=' + encodeURIComponent(clean), {
+        signal: AbortSignal.timeout(8000)
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        setWhoisStatus('error');
+        return;
       }
+
+      const whois = data.whois && data.whois.data;
+
+      if (!whois || whois.isAvailable) {
+        setWhoisStatus('not_found');
+        return;
+      }
+
+      // Registrant Name — prefer registrantName, fall back to adminName
+      const registrantName = (whois.registrantName || whois.adminName || '').trim();
+      // Registrant Email — ANRT WHOIS exposes adminEmail
+      const registrantEmail = (whois.adminEmail || whois.registrarEmail || '').trim();
+
+      if (registrantName && clientInput) {
+        if (!clientInput.value || isClientNameAutofilled) {
+          clientInput.value = registrantName;
+          isClientNameAutofilled = true;
+          if (nameAutofillBadge) nameAutofillBadge.classList.remove('hidden');
+          refreshTemplateContent();
+        }
+      }
+
+      if (registrantEmail && emailInput) {
+        if (!emailInput.value || isClientEmailAutofilled) {
+          emailInput.value = registrantEmail;
+          isClientEmailAutofilled = true;
+          if (emailAutofillBadge) emailAutofillBadge.classList.remove('hidden');
+        }
+      }
+
+      setWhoisStatus('found');
+
+    } catch (err) {
+      console.error('Error fetching WHOIS for domain:', err);
+      setWhoisStatus('error');
+      lastFetchedDomain = '';
     }
   }
 
+  // Paste Domain Button
+  const pasteDomainBtn = document.getElementById('paste-domain-btn');
+  const pasteDomainText = document.getElementById('paste-domain-text');
+
+  pasteDomainBtn?.addEventListener('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      let text = '';
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        text = await navigator.clipboard.readText();
+      }
+      const clean = text ? cleanDomainString(text) : '';
+      if (clean && domainInput) {
+        domainInput.value = clean;
+        refreshTemplateContent();
+
+        if (pasteDomainText) {
+          pasteDomainText.textContent = 'Pasted!';
+          pasteDomainBtn.classList.add('border-emerald-300', 'bg-emerald-50', 'dark:border-emerald-700', 'dark:bg-emerald-950/60');
+          setTimeout(() => {
+            pasteDomainText.textContent = 'Paste';
+            pasteDomainBtn.classList.remove('border-emerald-300', 'bg-emerald-50', 'dark:border-emerald-700', 'dark:bg-emerald-950/60');
+          }, 1500);
+        }
+
+        // Trigger WHOIS fetch immediately with force=true
+        fetchWhoisForDomain(clean, true);
+      } else if (domainInput) {
+        domainInput.focus();
+      }
+    } catch (err) {
+      console.warn('Clipboard read error or permission denied:', err);
+      domainInput?.focus();
+    }
+  });
+
+  // Direct paste on input (Ctrl+V / Cmd+V / Right Click -> Paste)
+  domainInput?.addEventListener('paste', (e: ClipboardEvent) => {
+    const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
+    if (pasted) {
+      e.preventDefault();
+      const clean = cleanDomainString(pasted);
+      domainInput.value = clean;
+      refreshTemplateContent();
+      fetchWhoisForDomain(clean, true);
+    }
+  });
+
   domainInput?.addEventListener('input', () => {
-    syncLiveSidebar();
     refreshTemplateContent();
+
+    const val = cleanDomainString(domainInput.value);
+
+    // Reset if field cleared
+    if (!val) {
+      lastFetchedDomain = '';
+      setWhoisStatus('idle');
+      if (isClientNameAutofilled && clientInput) {
+        clientInput.value = '';
+        isClientNameAutofilled = false;
+      }
+      if (isClientEmailAutofilled && emailInput) {
+        emailInput.value = '';
+        isClientEmailAutofilled = false;
+      }
+      if (nameAutofillBadge) nameAutofillBadge.classList.add('hidden');
+      if (emailAutofillBadge) emailAutofillBadge.classList.add('hidden');
+      refreshTemplateContent();
+      return;
+    }
+
+    // Debounce 500ms after user stops typing
+    if (whoisDebounceTimer) clearTimeout(whoisDebounceTimer);
+    whoisDebounceTimer = setTimeout(() => {
+      fetchWhoisForDomain(val);
+    }, 500);
   });
 
   clientInput?.addEventListener('input', () => {
-    syncLiveSidebar();
+    isClientNameAutofilled = false;
+    if (nameAutofillBadge) nameAutofillBadge.classList.add('hidden');
     refreshTemplateContent();
   });
 
-  emailInput?.addEventListener('input', syncLiveSidebar);
+  emailInput?.addEventListener('input', () => {
+    isClientEmailAutofilled = false;
+    if (emailAutofillBadge) emailAutofillBadge.classList.add('hidden');
+  });
 
   snippetInput?.addEventListener('input', () => {
     isUserManualEdit = true;
@@ -490,6 +776,74 @@ import {
     });
   });
 
+  // ── Singular / Plural Switch for 7. Activation NDD ────────────────────────
+  function setGrammarMode(mode: 'singular' | 'plural') {
+    activationGrammarMode = mode;
+    const isSingular = mode === 'singular';
+
+    const btnActSingular = document.getElementById('btn-activation-singular');
+    const btnActPlural = document.getElementById('btn-activation-plural');
+    const btnBodySingular = document.getElementById('btn-body-singular');
+    const btnBodyPlural = document.getElementById('btn-body-plural');
+
+    const activeClasses = ['bg-white', 'text-slate-900', 'shadow-xs', 'dark:bg-slate-600', 'dark:text-white'];
+    const inactiveClasses = ['text-slate-500', 'hover:text-slate-900', 'dark:text-slate-400', 'dark:hover:text-white'];
+
+    [btnActSingular, btnBodySingular].forEach(btn => {
+      if (!btn) return;
+      if (isSingular) {
+        btn.classList.add(...activeClasses);
+        btn.classList.remove(...inactiveClasses);
+      } else {
+        btn.classList.remove(...activeClasses);
+        btn.classList.add(...inactiveClasses);
+      }
+    });
+
+    [btnActPlural, btnBodyPlural].forEach(btn => {
+      if (!btn) return;
+      if (!isSingular) {
+        btn.classList.add(...activeClasses);
+        btn.classList.remove(...inactiveClasses);
+      } else {
+        btn.classList.remove(...activeClasses);
+        btn.classList.add(...inactiveClasses);
+      }
+    });
+
+    if (activeTemplateKey === 'activation_srs') {
+      isUserManualEdit = false;
+      refreshTemplateContent(true);
+    }
+  }
+
+  function selectActivationTemplate() {
+    activeTemplateKey = 'activation_srs';
+    templateBtns.forEach(b => b.classList.remove('ring-2', 'ring-[#00BD78]', 'bg-emerald-50/70'));
+    const srsBtn = document.querySelector(`.tpl-btn[data-template-key="activation_srs"]`);
+    srsBtn?.classList.add('ring-2', 'ring-[#00BD78]', 'bg-emerald-50/70');
+  }
+
+  document.getElementById('btn-activation-singular')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    selectActivationTemplate();
+    setGrammarMode('singular');
+  });
+
+  document.getElementById('btn-activation-plural')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    selectActivationTemplate();
+    setGrammarMode('plural');
+  });
+
+  document.getElementById('btn-body-singular')?.addEventListener('click', () => {
+    setGrammarMode('singular');
+  });
+
+  document.getElementById('btn-body-plural')?.addEventListener('click', () => {
+    setGrammarMode('plural');
+  });
+
   // Read URL parameters on load
   const urlParams = new URLSearchParams(window.location.search);
   const paramDomain = urlParams.get('domain');
@@ -498,6 +852,65 @@ import {
   const paramTemplate = urlParams.get('template');
   const paramSubject = urlParams.get('subject');
   const paramSnippet = urlParams.get('snippet');
+  const paramBulk = urlParams.get('bulk');
+  const paramReason = urlParams.get('reason');
+
+  // Load Bulk NXDomain Domains from SQLite Database
+  const btnLoadNxdomainBulk = document.getElementById('btn-load-nxdomain-bulk');
+
+  async function loadBulkNxDomains() {
+    if (btnLoadNxdomainBulk) {
+      btnLoadNxdomainBulk.innerHTML = `<span>Loading...</span>`;
+    }
+    try {
+      const res = await fetch('/api/save-domain?ticket_badge=NXDOMAIN_NO_DOCS');
+      const data = await res.json();
+      if (data.success && data.domains && data.domains.length > 0) {
+        const domainNames = data.domains.map((d: any) => d.domain_name);
+        
+        // Select activation_srs template
+        selectActivationTemplate();
+        setGrammarMode(domainNames.length > 1 ? 'plural' : 'singular');
+
+        if (domainInput) domainInput.value = domainNames.join(', ');
+        if (subjectInput) subjectInput.value = `URGENT – Vérification et activation des noms de domaine (${domainNames.length} domaines)`;
+        if (snippetInput) {
+          snippetInput.value = `Bonjour,\n\nLes documents justificatifs des noms de domaine suivants ont été téléversés sur SRS pour votre examen.\nMerci de bien vouloir procéder à leur vérification et à leur activation :\n${domainNames.map((d: string) => `• ${d}`).join('\n')}\n\nCordialement,`;
+          isUserManualEdit = true;
+        }
+
+        if (btnLoadNxdomainBulk) {
+          btnLoadNxdomainBulk.innerHTML = `<span>✓ Loaded ${domainNames.length} domains</span>`;
+          setTimeout(() => {
+            btnLoadNxdomainBulk.innerHTML = `
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Load NXDomain Badge Domains</span>
+            `;
+          }, 3000);
+        }
+      } else {
+        alert('No domains found in database with NXDOMAIN_NO_DOCS badge.');
+        if (btnLoadNxdomainBulk) {
+          btnLoadNxdomainBulk.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Load NXDomain Badge Domains</span>
+          `;
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load bulk NXDomain domains:', err);
+    }
+  }
+
+  btnLoadNxdomainBulk?.addEventListener('click', loadBulkNxDomains);
+
+  if (paramBulk === 'NXDOMAIN_NO_DOCS') {
+    loadBulkNxDomains();
+  } else if (paramReason === 'NXDOMAIN_NO_DOCS' || paramTemplate === 'activation_srs') {
+    selectActivationTemplate();
+    const isPlural = (paramDomain && (paramDomain.includes(',') || paramDomain.includes('\n'))) ? 'plural' : 'singular';
+    setGrammarMode(isPlural);
+  }
 
   if (domainInput && paramDomain) domainInput.value = paramDomain;
   if (clientInput && paramClient) clientInput.value = paramClient;
@@ -506,6 +919,7 @@ import {
   if (paramTemplate && templatesMap[paramTemplate]) {
     activeTemplateKey = paramTemplate;
     const matchingBtn = document.querySelector(`.tpl-btn[data-template-key="${paramTemplate}"]`);
+    templateBtns.forEach(b => b.classList.remove('ring-2', 'ring-[#00BD78]', 'bg-emerald-50/70'));
     matchingBtn?.classList.add('ring-2', 'ring-[#00BD78]', 'bg-emerald-50/70');
 
     if (paramSubject || paramSnippet) {
@@ -517,6 +931,8 @@ import {
     } else {
       refreshTemplateContent(true);
     }
+  } else if (paramReason === 'NXDOMAIN_NO_DOCS') {
+    refreshTemplateContent(true);
   } else {
     // Default initial template selection
     const defaultBtn = document.querySelector(`.tpl-btn[data-template-key="cin_personne_physique"]`);
@@ -531,7 +947,67 @@ import {
     }
   }
 
-  syncLiveSidebar();
+  // If a domain is already present (e.g. from URL parameter ?domain=...), fetch WHOIS data immediately
+  const activeDomainVal = domainInput?.value?.trim();
+  if (activeDomainVal) {
+    fetchWhoisForDomain(activeDomainVal);
+  }
+
+  // Pure Plain Text Copy Function (Guarantees zero CSS/styling for pasting cleanly in Gmail compose)
+  function copyToClipboardPlainText(text: string): Promise<void> {
+    if (!text) return Promise.resolve();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      // navigator.clipboard.writeText writes pure text/plain with no HTML/CSS styles
+      return navigator.clipboard.writeText(text);
+    }
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    temp.setAttribute('readonly', '');
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    document.body.appendChild(temp);
+    temp.select();
+    try {
+      document.execCommand('copy');
+    } catch (e) {
+      console.error('Fallback copy failed', e);
+    }
+    document.body.removeChild(temp);
+    return Promise.resolve();
+  }
+
+  function setupCopyButton(btnId: string, getElement: () => HTMLInputElement | HTMLTextAreaElement | null) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+
+    btn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const el = getElement();
+      const textToCopy = el ? el.value : '';
+      if (!textToCopy) return;
+
+      await copyToClipboardPlainText(textToCopy);
+
+      const originalHTML = btn.innerHTML;
+      btn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span class="text-emerald-600 dark:text-emerald-400 font-bold">Copied!</span>
+      `;
+      btn.classList.add('border-emerald-300', 'bg-emerald-50', 'dark:border-emerald-700', 'dark:bg-emerald-950/60');
+
+      setTimeout(() => {
+        btn.innerHTML = originalHTML;
+        btn.classList.remove('border-emerald-300', 'bg-emerald-50', 'dark:border-emerald-700', 'dark:bg-emerald-950/60');
+      }, 2000);
+    });
+  }
+
+  setupCopyButton('copy-subject-btn', () => subjectInput);
+  setupCopyButton('copy-body-btn', () => snippetInput);
 
   // File Attachment Handling
   interface AttachedFile {
@@ -572,7 +1048,7 @@ import {
             <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
           </svg>
           <span class="font-bold truncate max-w-[200px]" title="${file.name}">${file.name}</span>
-          <span class="text-[10px] text-emerald-700/80 dark:text-emerald-400 font-mono shrink-0">(${file.size})</span>
+          <span class="text-xs text-emerald-700/80 dark:text-emerald-400 font-mono shrink-0">(${file.size})</span>
           ${file.isGuide ? '<span class="rounded bg-emerald-200/60 px-1 py-0.2 text-[9px] font-bold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200 shrink-0">Guide</span>' : ''}
         </div>
         <button

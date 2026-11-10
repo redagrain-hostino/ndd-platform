@@ -74,12 +74,57 @@ export const ALL: APIRoute = async ({ request, url }) => {
       anrtCompliance = await checkAnrtCompliance(cleanDomain, whois.data.status);
     }
 
+    // Comprehensive Status Evaluation (Active vs ServerHold vs Blocked)
+    const whoisStatuses: string[] = whois.data?.status || [];
+    const hasServerHold = whoisStatuses.some(s => s.toLowerCase().includes('serverhold'));
+    const isAnrtBlocked = anrtCompliance?.isBlocked ?? false;
+    const isAvailable = whois.data?.isAvailable ?? false;
+
+    let computedStatus: 'active' | 'server_hold' | 'anrt_blocked' | 'available' | 'client_hold' | 'inactive' = 'active';
+    let statusLabel = 'Active';
+    let statusBadgeColor = 'emerald';
+    let statusDescription = 'Domain is actively registered and operational in DNS.';
+
+    if (isAvailable) {
+      computedStatus = 'available';
+      statusLabel = 'Available';
+      statusBadgeColor = 'slate';
+      statusDescription = 'This domain is not currently registered.';
+    } else if (isAnrtBlocked) {
+      computedStatus = 'anrt_blocked';
+      statusLabel = 'Blocked by ANRT (NXDOMAIN)';
+      statusBadgeColor = 'red';
+      statusDescription = 'Moroccan registry (ANRT) suspended DNS delegation (RCODE 3 : NXDOMAIN) due to unvalidated identification documents.';
+    } else if (hasServerHold) {
+      computedStatus = 'server_hold';
+      statusLabel = 'Server Hold';
+      statusBadgeColor = 'amber';
+      statusDescription = 'The registry has placed this domain on "serverHold". DNS delegation is deactivated by the registry.';
+    } else if (whoisStatuses.some(s => s.toLowerCase().includes('clienthold'))) {
+      computedStatus = 'client_hold';
+      statusLabel = 'Client Hold';
+      statusBadgeColor = 'amber';
+      statusDescription = 'The registrar has placed this domain on "clientHold". DNS resolution is suspended by registrar.';
+    }
+
+    const statusInfo = {
+      status: computedStatus,
+      label: statusLabel,
+      badgeColor: statusBadgeColor,
+      description: statusDescription,
+      hasServerHold,
+      isAnrtBlocked,
+      isActive: computedStatus === 'active',
+      rawStatuses: whoisStatuses
+    };
+
     return new Response(
       JSON.stringify({
         success: true,
         domain: cleanDomain,
         isMaDomain,
         anrtCompliance,
+        statusInfo,
         timestamp: new Date().toISOString(),
         whois,
         dns

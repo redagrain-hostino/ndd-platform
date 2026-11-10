@@ -26,7 +26,8 @@ import {
   Cpu, 
   BookOpen, 
   Sparkles,
-  ClipboardPaste
+  ClipboardPaste,
+  MessageSquare
 } from '@lucide/astro';
 
 // Optional initial domain from query param (if loaded via server SSR)
@@ -51,7 +52,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
               DNS & WHOIS Lookup
             </h1>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Direct ANRT registry inspection and comprehensive DNS resolution.
           </p>
         </div>
@@ -62,7 +63,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
     <!-- Search Box Card -->
     <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <form id="domain-search-form" class="space-y-3">
-        <label for="domain-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+        <label for="domain-input" class="block text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
           Enter Domain Name or Hostname
         </label>
         <div class="flex flex-col sm:flex-row gap-2.5">
@@ -78,7 +79,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
               placeholder="e.g. hostino.ma, anrt.ma, oncf.ma, google.com"
               autocomplete="off"
               spellcheck="false"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-3 pl-11 pr-4 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00BD78]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-3.5 pl-12 pr-4 text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00BD78]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
               required
             />
           </div>
@@ -86,7 +87,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
             <button 
               type="button" 
               id="paste-button"
-              class="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-bold text-slate-700 shadow-xs hover:bg-slate-100 hover:text-slate-900 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#00BD78]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white transition-all cursor-pointer"
+              class="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-5 py-3.5 text-base font-bold text-slate-700 shadow-xs hover:bg-slate-100 hover:text-slate-900 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#00BD78]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white transition-all cursor-pointer"
               title="Paste domain from clipboard and check directly"
             >
               <ClipboardPaste class="h-4 w-4 text-slate-500 dark:text-slate-400" id="paste-icon" />
@@ -96,7 +97,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
             <button 
               type="submit" 
               id="search-button"
-              class="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-[#00BD78] px-6 py-3 text-sm font-bold text-white shadow-md shadow-[#00BD78]/20 hover:bg-[#00a86b] focus:outline-none focus:ring-2 focus:ring-[#00BD78]/30 transition-all cursor-pointer shrink-0"
+              class="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-[#00BD78] px-7 py-3.5 text-base font-bold text-white shadow-md shadow-[#00BD78]/20 hover:bg-[#00a86b] focus:outline-none focus:ring-2 focus:ring-[#00BD78]/30 transition-all cursor-pointer shrink-0"
             >
               <Search class="h-4 w-4" id="search-icon" />
               <RefreshCw class="h-4 w-4 animate-spin hidden" id="loading-spinner" />
@@ -155,6 +156,25 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
               <Copy class="h-3.5 w-3.5" />
               <span>Copy Info</span>
             </button>
+            <a
+              id="btn-open-ticket"
+              href="/tickets/new"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 transition-colors cursor-pointer"
+              title="Open support ticket for this domain"
+            >
+              <MessageSquare class="h-3.5 w-3.5 text-[#00BD78]" />
+              <span>Open Ticket</span>
+            </a>
+            <a
+              id="btn-open-domain"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
+            >
+              <ExternalLink class="h-3.5 w-3.5" />
+              <span>Open Domain</span>
+            </a>
             <button 
               type="button" 
               id="btn-recheck" 
@@ -193,7 +213,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
           >
             <Network class="h-4 w-4" />
             <span>DNS Records</span>
-            <span id="dns-record-count-badge" class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.2 text-[10px] font-bold text-slate-600 dark:text-slate-300">0</span>
+            <span id="dns-record-count-badge" class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.2 text-xs font-bold text-slate-600 dark:text-slate-300">0</span>
           </button>
           <button 
             type="button" 
@@ -219,12 +239,10 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
                 <h3 class="text-sm font-black text-red-900 dark:text-red-200">
                   Domain Name DNS Blocked by ANRT
                 </h3>
-                <span class="rounded-md bg-red-200 dark:bg-red-900 px-2 py-0.5 text-[10px] font-mono font-bold text-red-900 dark:text-red-200">
+                <span class="rounded-md bg-red-200 dark:bg-red-900 px-2 py-0.5 text-xs font-mono font-bold text-red-900 dark:text-red-200">
                   RCODE 3 : NXDOMAIN
                 </span>
-                <span class="rounded-md bg-red-100 dark:bg-red-900/50 border border-red-300 dark:border-red-800 px-2 py-0.5 text-[10px] font-bold text-red-800 dark:text-red-300">
-                  Missing ID Documents
-                </span>
+
               </div>
               <p class="text-xs text-red-800 dark:text-red-300 mt-1.5 leading-relaxed" id="anrt-blocked-reason">
                 This domain is actively registered in WHOIS, but the Moroccan registry (ANRT) has suspended DNS delegation at the ccTLD root level because required compliance documents (CIN identity card or Registre de Commerce) have not been validated.
@@ -245,7 +263,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
 
         <!-- Priority Group: Registered Contact + Dates + Nameservers -->
         <div class="rounded-2xl border-2 border-blue-100 dark:border-blue-900/40 bg-blue-50/40 dark:bg-blue-950/10 p-3 space-y-3">
-          <p class="text-[10px] font-bold uppercase tracking-widest text-blue-500 dark:text-blue-400 px-1">Registration Details</p>
+          <p class="text-xs font-bold uppercase tracking-widest text-blue-500 dark:text-blue-400 px-1">Registration Details</p>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
 
             <!-- Card: Registered Contact -->
@@ -255,13 +273,13 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
                   <ShieldCheck class="h-4 w-4 text-blue-500" />
                   <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Registered Contact</h3>
                 </div>
-                <span class="text-[11px] font-bold text-slate-500">ANRT Registry</span>
+                <span class="text-xs font-bold text-slate-500">ANRT Registry</span>
               </div>
               
               <!-- Content -->
               <div class="card-content mt-3 space-y-2.5 text-xs">
                 <div class="flex items-center justify-between px-2 py-1.5 -mx-2 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 mb-1">
-                  <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">Registrant Name</span>
+                  <span class="text-xs font-bold text-blue-600 dark:text-blue-400">Registrant Name</span>
                   <span class="font-black text-blue-900 dark:text-blue-100 text-xs" id="card-registrant-name">—</span>
                 </div>
                 <div class="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800/60">
@@ -274,14 +292,14 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
                 </div>
                 <div class="flex items-center justify-between py-1">
                   <span class="text-slate-500 dark:text-slate-400">Domain Status:</span>
-                  <span class="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" id="card-status-pill">active</span>
+                  <span class="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" id="card-status-pill">active</span>
                 </div>
               </div>
 
               <!-- Shimmer Skeleton -->
               <div class="card-skeleton hidden mt-3 space-y-2.5 text-xs">
                 <div class="flex items-center justify-between px-2 py-2 -mx-2 rounded-lg bg-blue-50/70 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/40 mb-1">
-                  <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">Registrant Name</span>
+                  <span class="text-xs font-bold text-blue-600 dark:text-blue-400">Registrant Name</span>
                   <div class="h-4 w-28 rounded-md bg-slate-200 dark:bg-slate-700 shimmer"></div>
                 </div>
                 <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60">
@@ -309,31 +327,31 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
               <!-- Content -->
               <div class="card-content mt-3 space-y-3">
                 <div>
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Creation Date</p>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Creation Date</p>
                   <p class="text-sm font-black text-slate-900 dark:text-white" id="card-created-date">—</p>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" id="card-created-relative">—</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="card-created-relative">—</p>
                 </div>
                 <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
                   <div class="flex items-center gap-1.5 mb-1">
                     <Clock class="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Expiration Date</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Expiration Date</p>
                   </div>
                   <p class="text-sm font-black text-slate-900 dark:text-white" id="card-expiry-date">—</p>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5" id="card-expiry-countdown">—</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="card-expiry-countdown">—</p>
                 </div>
               </div>
 
               <!-- Shimmer Skeleton -->
               <div class="card-skeleton hidden mt-3 space-y-3">
                 <div>
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Creation Date</p>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Creation Date</p>
                   <div class="h-4 w-28 rounded bg-slate-200 dark:bg-slate-700 shimmer"></div>
                   <div class="h-3 w-20 rounded bg-slate-200 dark:bg-slate-700 shimmer mt-1.5"></div>
                 </div>
                 <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
                   <div class="flex items-center gap-1.5 mb-1">
                     <Clock class="h-3.5 w-3.5 text-amber-500/50 shrink-0" />
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Expiration Date</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Expiration Date</p>
                   </div>
                   <div class="h-4 w-28 rounded bg-slate-200 dark:bg-slate-700 shimmer"></div>
                   <div class="h-3 w-24 rounded bg-slate-200 dark:bg-slate-700 shimmer mt-1.5"></div>
@@ -348,7 +366,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
                   <Server class="h-4 w-4 text-[#00BD78]" />
                   <h3 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Authoritative Nameservers</h3>
                 </div>
-                <span class="card-content text-[11px] font-bold text-slate-500" id="card-ns-count">0 servers</span>
+                <span class="card-content text-xs font-bold text-slate-500" id="card-ns-count">0 servers</span>
                 <div class="card-skeleton hidden h-3 w-14 rounded bg-slate-200 dark:bg-slate-700 shimmer"></div>
               </div>
 
@@ -380,7 +398,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
             <!-- Content -->
             <div class="card-content">
               <p class="text-base font-black text-slate-900 dark:text-white truncate" id="card-registrar">—</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate" id="card-registrar-email">ANRT Accredited</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate" id="card-registrar-email">ANRT Accredited</p>
             </div>
 
             <!-- Shimmer Skeleton -->
@@ -400,7 +418,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
             <!-- Content -->
             <div class="card-content">
               <p class="text-base font-black text-slate-900 dark:text-white font-mono truncate" id="card-primary-ip">—</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" id="card-ip-count">—</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="card-ip-count">—</p>
             </div>
 
             <!-- Shimmer Skeleton -->
@@ -616,7 +634,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
             <button 
               type="button" 
               id="btn-copy-raw" 
-              class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition-colors cursor-pointer"
             >
               <Copy class="h-3 w-3" />
               <span>Copy Raw Text</span>
@@ -746,6 +764,35 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
       triggerDomainLookup(domainInput.value);
     }
   });
+
+  // Open Domain button — keep href in sync with the current domain
+  function updateOpenDomainLink(domain: string) {
+    const clean = domain ? domain.trim() : '';
+    const btn = document.getElementById('btn-open-domain') as HTMLAnchorElement | null;
+    if (btn && clean) {
+      btn.href = `https://${clean}`;
+    }
+
+    const ticketBtn = document.getElementById('btn-open-ticket') as HTMLAnchorElement | null;
+    if (ticketBtn) {
+      if (clean) {
+        ticketBtn.href = `/tickets/new?domain=${encodeURIComponent(clean)}`;
+      } else {
+        ticketBtn.href = '/tickets/new';
+      }
+    }
+  }
+
+  // Sync on initial load if a domain is already in the input
+  if (domainInput?.value) {
+    updateOpenDomainLink(domainInput.value);
+  }
+
+  // Sync whenever the input value changes
+  domainInput?.addEventListener('input', () => {
+    updateOpenDomainLink(domainInput.value);
+  });
+
 
   // Toggle Shimmer Skeleton Loading on Overview Cards
   function setShimmerLoading(loading: boolean) {
@@ -944,7 +991,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
         ? nsList.map((ns: string) => `
             <li class="flex items-center justify-between rounded-xl bg-slate-50/80 px-3 py-2 text-xs font-mono font-semibold text-slate-800 dark:bg-slate-800/60 dark:text-slate-200">
               <span class="truncate">${ns}</span>
-              <span class="rounded bg-slate-200/60 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] text-slate-500 font-sans">Active</span>
+              <span class="rounded bg-slate-200/60 dark:bg-slate-700 px-1.5 py-0.5 text-xs text-slate-500 font-sans">Active</span>
             </li>
           `).join('')
         : `<li class="text-xs text-slate-400 py-2">No nameservers found for this domain.</li>`;
@@ -1020,7 +1067,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
         mxContainer.innerHTML = mxRecords.map((mx: any) => `
           <div class="flex items-center justify-between rounded-xl bg-slate-50/70 dark:bg-slate-800/60 px-3.5 py-2.5 text-xs font-mono">
             <div class="flex items-center gap-3">
-              <span class="rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-2 py-0.5 text-[10px] font-bold">Pri ${mx.priority}</span>
+              <span class="rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-2 py-0.5 text-xs font-bold">Pri ${mx.priority}</span>
               <span class="font-bold text-slate-900 dark:text-white truncate">${mx.exchange}</span>
             </div>
             <button type="button" class="copy-val-btn text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" data-copy="${mx.exchange}">
@@ -1121,7 +1168,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
     return `
       <div class="flex items-center justify-between rounded-xl bg-slate-50/70 dark:bg-slate-800/60 px-3.5 py-2.5 text-xs font-mono">
         <div class="flex items-center gap-3">
-          <span class="rounded bg-slate-200/80 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-300">${type}</span>
+          <span class="rounded bg-slate-200/80 dark:bg-slate-700 px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300">${type}</span>
           <span class="font-bold text-slate-900 dark:text-white">${value}</span>
         </div>
         <button type="button" class="copy-val-btn text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" data-copy="${value}">

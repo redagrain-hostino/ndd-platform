@@ -1,0 +1,7 @@
+# SQLite database file — do not commit
+/data/ndd.sqlite
+/data/ndd.sqlite-wal
+/data/ndd.sqlite-shm
+
+# Uploaded documents — do not commit
+/data/uploads/

@@ -250,7 +250,7 @@ export async function checkAnrtCompliance(domain: string, whoisStatuses?: string
       isNxDomain,
       hasServerHold,
       reason: isNxDomain 
-        ? 'Domain blocked by ANRT (Google DNS returned Status 3 : NXDOMAIN - verification documents missing)'
+        ? 'Domain blocked by ANRT (Google DNS returned Status 3)'
         : undefined
     };
   } catch (err: any) {
