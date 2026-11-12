@@ -228,6 +228,28 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
 
       <!-- TAB 1: OVERVIEW -->
       <div id="tab-overview" class="tab-pane space-y-4">
+        <!-- WHOIS API Down Warning Banner -->
+        <div id="whois-down-alert" class="hidden rounded-2xl border border-amber-300/80 bg-amber-50/80 p-4.5 dark:border-amber-900/80 dark:bg-amber-950/40">
+          <div class="flex items-start gap-3.5">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-900/60 dark:text-amber-300">
+              <AlertCircle class="h-5 w-5" />
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm font-black text-amber-950 dark:text-amber-200">
+                  Full WHOIS details are temporarily unavailable due to API being down
+                </h3>
+                <span class="rounded-md bg-amber-200 dark:bg-amber-900/80 px-2 py-0.5 text-xs font-mono font-bold text-amber-900 dark:text-amber-200">
+                  Registry Service Unreachable
+                </span>
+              </div>
+              <p class="text-xs text-amber-800 dark:text-amber-300 mt-1.5 leading-relaxed" id="whois-down-reason">
+                The official ANRT WHOIS registry service (whois.registre.ma) is currently not responding to queries. Live DNS resolution and server routing records below remain fully available.
+              </p>
+            </div>
+          </div>
+        </div>
+
         <!-- ANRT DNS Block Alert Banner -->
         <div id="anrt-blocked-alert" class="hidden rounded-2xl border border-red-300/80 bg-red-50/70 p-4.5 dark:border-red-900/80 dark:bg-red-950/40">
           <div class="flex items-start gap-3.5">
@@ -432,6 +454,16 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
 
       <!-- TAB 2: WHOIS DETAILS -->
       <div id="tab-whois" class="tab-pane hidden space-y-4">
+        <!-- WHOIS Tab API Down Notice -->
+        <div id="whois-tab-down-alert" class="hidden rounded-2xl border border-amber-300/80 bg-amber-50/80 p-4 dark:border-amber-900/80 dark:bg-amber-950/40">
+          <div class="flex items-center gap-3">
+            <AlertCircle class="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <p class="text-xs font-semibold text-amber-900 dark:text-amber-200">
+              Full WHOIS details are temporarily unavailable due to API being down. Contact details and registration dates will populate once the ANRT registry service resumes.
+            </p>
+          </div>
+        </div>
+
         <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
             <div>
@@ -842,9 +874,11 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
       availBadge.className = 'rounded-full bg-slate-100 text-slate-600 border border-slate-300 px-3 py-0.5 text-xs font-bold dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 animate-pulse';
     }
 
-    // Reset ANRT block badge before each new lookup
+    // Reset ANRT block badge and WHOIS down alert before each new lookup
     const preBadge = document.getElementById('badge-anrt-blocked');
     const preAlert = document.getElementById('anrt-blocked-alert');
+    const whoisDownAlert = document.getElementById('whois-down-alert');
+    const whoisTabDownAlert = document.getElementById('whois-tab-down-alert');
     if (preBadge) {
       preBadge.classList.add('hidden');
       preBadge.style.display = 'none';
@@ -852,6 +886,14 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
     if (preAlert) {
       preAlert.classList.add('hidden');
       preAlert.style.display = 'none';
+    }
+    if (whoisDownAlert) {
+      whoisDownAlert.classList.add('hidden');
+      whoisDownAlert.style.display = 'none';
+    }
+    if (whoisTabDownAlert) {
+      whoisTabDownAlert.classList.add('hidden');
+      whoisTabDownAlert.style.display = 'none';
     }
 
     try {
@@ -903,6 +945,34 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
     const statusIconWrapper = document.getElementById('status-icon-wrapper');
 
     const isAvailable = whois?.isAvailable || false;
+    const isWhoisDown = !whois && Boolean(data.whois?.error);
+
+    // Show WHOIS Down Warning Banners if WHOIS failed
+    const whoisDownAlertEl = document.getElementById('whois-down-alert');
+    const whoisTabDownAlertEl = document.getElementById('whois-tab-down-alert');
+    const whoisDownReasonEl = document.getElementById('whois-down-reason');
+    if (isWhoisDown) {
+      if (whoisDownAlertEl) {
+        whoisDownAlertEl.classList.remove('hidden');
+        whoisDownAlertEl.style.display = 'block';
+      }
+      if (whoisTabDownAlertEl) {
+        whoisTabDownAlertEl.classList.remove('hidden');
+        whoisTabDownAlertEl.style.display = 'block';
+      }
+      if (whoisDownReasonEl && data.whois?.error) {
+        whoisDownReasonEl.textContent = data.whois.error;
+      }
+    } else {
+      if (whoisDownAlertEl) {
+        whoisDownAlertEl.classList.add('hidden');
+        whoisDownAlertEl.style.display = 'none';
+      }
+      if (whoisTabDownAlertEl) {
+        whoisTabDownAlertEl.classList.add('hidden');
+        whoisTabDownAlertEl.style.display = 'none';
+      }
+    }
 
     if (isAvailable) {
       if (availBadge) {
@@ -911,8 +981,18 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
       }
       statusIconCheck?.classList.add('hidden');
       statusIconCross?.classList.remove('hidden');
-      statusIconWrapper?.classList.remove('bg-emerald-50', 'text-emerald-600', 'dark:bg-emerald-950/60', 'dark:text-emerald-400');
+      statusIconWrapper?.classList.remove('bg-emerald-50', 'text-emerald-600', 'dark:bg-emerald-950/60', 'dark:text-emerald-400', 'bg-amber-50', 'text-amber-600', 'dark:bg-amber-950/60', 'dark:text-amber-400');
       statusIconWrapper?.classList.add('bg-blue-50', 'text-blue-600', 'dark:bg-blue-950/60', 'dark:text-blue-400');
+    } else if (isWhoisDown) {
+      const hasDns = (dns?.records?.a?.length || 0) > 0 || (dns?.records?.ns?.length || 0) > 0;
+      if (availBadge) {
+        availBadge.textContent = hasDns ? 'Active (WHOIS API Down)' : 'WHOIS Unavailable';
+        availBadge.className = 'rounded-full bg-amber-100 text-amber-800 border border-amber-300 px-3 py-0.5 text-xs font-bold dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
+      }
+      statusIconCheck?.classList.remove('hidden');
+      statusIconCross?.classList.add('hidden');
+      statusIconWrapper?.classList.remove('bg-blue-50', 'text-blue-600', 'dark:bg-blue-950/60', 'dark:text-blue-400', 'bg-emerald-50', 'text-emerald-600', 'dark:bg-emerald-950/60', 'dark:text-emerald-400');
+      statusIconWrapper?.classList.add('bg-amber-50', 'text-amber-600', 'dark:bg-amber-950/60', 'dark:text-amber-400');
     } else {
       if (availBadge) {
         availBadge.textContent = 'Registered / Active';
@@ -920,7 +1000,7 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
       }
       statusIconCheck?.classList.remove('hidden');
       statusIconCross?.classList.add('hidden');
-      statusIconWrapper?.classList.remove('bg-blue-50', 'text-blue-600', 'dark:bg-blue-950/60', 'dark:text-blue-400');
+      statusIconWrapper?.classList.remove('bg-blue-50', 'text-blue-600', 'dark:bg-blue-950/60', 'dark:text-blue-400', 'bg-amber-50', 'text-amber-600', 'dark:bg-amber-950/60', 'dark:text-amber-400');
       statusIconWrapper?.classList.add('bg-emerald-50', 'text-emerald-600', 'dark:bg-emerald-950/60', 'dark:text-emerald-400');
     }
 
@@ -999,17 +1079,17 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
 
     // Contacts
     const cardRegistrantName = document.getElementById('card-registrant-name');
-    if (cardRegistrantName) cardRegistrantName.textContent = whois?.registrantName || (isAvailable ? 'None (Domain Available)' : 'Private / Not Disclosed');
+    if (cardRegistrantName) cardRegistrantName.textContent = whois?.registrantName || (isWhoisDown ? 'Unavailable (API down)' : (isAvailable ? 'None (Domain Available)' : 'Private / Not Disclosed'));
 
     const cardAdminName = document.getElementById('card-admin-name');
-    if (cardAdminName) cardAdminName.textContent = whois?.adminName || 'Private / Redacted';
+    if (cardAdminName) cardAdminName.textContent = whois?.adminName || (isWhoisDown ? 'Unavailable (API down)' : 'Private / Redacted');
 
     const cardAdminEmail = document.getElementById('card-admin-email');
-    if (cardAdminEmail) cardAdminEmail.textContent = whois?.adminEmail || 'Redacted for privacy';
+    if (cardAdminEmail) cardAdminEmail.textContent = whois?.adminEmail || (isWhoisDown ? 'Unavailable (API down)' : 'Redacted for privacy');
 
     const cardStatusPill = document.getElementById('card-status-pill');
     if (cardStatusPill) {
-      const statusText = whois?.status?.[0] || (isAvailable ? 'Available' : 'Active');
+      const statusText = whois?.status?.[0] || (isWhoisDown ? 'Unchecked' : (isAvailable ? 'Available' : 'Active'));
       cardStatusPill.textContent = statusText.split(' ')[0];
     }
 

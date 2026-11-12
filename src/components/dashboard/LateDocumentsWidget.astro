@@ -1,12 +1,56 @@
 ---
-import { ArrowRight, Send, Server, CheckCircle2 } from '@lucide/astro';
-import { mockLateDocuments } from '../../data/mockData';
+import { ArrowRight, Send, FileCheck2, Clock, CheckCircle2 } from '@lucide/astro';
+import { getDb } from '../../lib/db';
 import { timeAgo } from '../../lib/dateUtils';
 
-const totalCount = mockLateDocuments.length;
-const recentlyUploaded = mockLateDocuments.filter(d => d.category === 'recently_uploaded');
-const validPending = mockLateDocuments.filter(d => d.category === 'valid_pending_transmission');
-const previewItems = [...recentlyUploaded.slice(0, 2), ...validPending.slice(0, 2)];
+interface LiveDocItem {
+  id: number;
+  type: string;
+  file_name: string;
+  uploaded_at: string;
+  verification_status: string;
+  srs_sent: number;
+  anrt_sent: number;
+  downloaded: number;
+  domain_name: string;
+  client_name: string | null;
+}
+
+let liveDocs: LiveDocItem[] = [];
+let totalCount = 0;
+
+try {
+  const db = getDb();
+  const countRow = db.prepare(`
+    SELECT count(*) as count 
+    FROM documents doc 
+    JOIN domains d ON doc.domain_id = d.id
+  `).get() as { count: number } | undefined;
+  totalCount = countRow?.count ?? 0;
+
+  const rows = db.prepare(`
+    SELECT 
+      doc.id,
+      doc.type,
+      doc.file_name,
+      doc.uploaded_at,
+      doc.verification_status,
+      COALESCE(doc.srs_sent, 0) as srs_sent,
+      COALESCE(doc.anrt_sent, 0) as anrt_sent,
+      COALESCE(doc.downloaded, 0) as downloaded,
+      d.domain_name,
+      c.full_name as client_name
+    FROM documents doc
+    JOIN domains d ON doc.domain_id = d.id
+    LEFT JOIN clients c ON d.client_id = c.id
+    ORDER BY doc.uploaded_at DESC
+    LIMIT 4
+  `).all() as LiveDocItem[];
+  liveDocs = rows;
+} catch (e) {
+  liveDocs = [];
+  totalCount = 0;
+}
 ---
 
 <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 h-full flex flex-col justify-between">
@@ -36,33 +80,46 @@ const previewItems = [...recentlyUploaded.slice(0, 2), ...validPending.slice(0, 
     </a>
   </div>
 
-  <!-- Clean List with Dual Category Status -->
+  <!-- Live List with Real-time Documents from DB -->
   <div class="divide-y divide-slate-100 dark:divide-slate-800 mt-2 flex-1 flex flex-col justify-around">
-    {previewItems.map((item) => (
+    {liveDocs.length === 0 && (
+      <div class="py-8 text-center space-y-1">
+        <p class="text-xs font-bold text-slate-700 dark:text-slate-300">No documents in queue</p>
+        <p class="text-xs text-slate-400">Upload documents via <a href="/domains/add" class="text-[#00BD78] underline">Add Domain</a> to see them here.</p>
+      </div>
+    )}
+
+    {liveDocs.map((item) => (
       <a
-        href={item.category === 'recently_uploaded' ? `/verifications/${item.verificationId || 'VERIF-301'}` : '/transmission'}
+        href="/transmission"
         class="flex items-center justify-between py-3 hover:bg-slate-50/80 px-2 -mx-2 rounded-xl transition-colors group min-h-[64px]"
       >
         <div class="min-w-0 pr-3 flex-1">
-          <p class="font-bold text-sm text-[#203F5B] group-hover:text-[#00BD78] transition-colors dark:text-white truncate">
-            {item.domainName}
-          </p>
+          <div class="flex items-center gap-2">
+            <p class="font-bold text-sm text-[#203F5B] group-hover:text-[#00BD78] transition-colors dark:text-white truncate">
+              {item.domain_name}
+            </p>
+            <span class="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">
+              {item.type}
+            </span>
+          </div>
           <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            <span>{item.clientName}</span>
+            <span>{item.client_name || 'Registrant'}</span>
             <span>•</span>
-            <span>{item.category === 'recently_uploaded' ? `Uploaded ${timeAgo(item.uploadedAt)}` : 'Valid document'}</span>
+            <span>Uploaded {timeAgo(item.uploaded_at)}</span>
           </div>
         </div>
 
         <div class="flex items-center gap-3 flex-shrink-0">
-          {item.category === 'recently_uploaded' ? (
-            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
-              <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-              Under Review
+          {item.srs_sent ? (
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60">
+              <CheckCircle2 class="h-3 w-3 text-[#00BD78]" />
+              SRS Uploaded
             </span>
           ) : (
-            <span class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-800 border border-blue-200/80 dark:bg-blue-950/40 dark:text-cyan-300 dark:border-blue-800/60">
-              Must be sent
+            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+              Waiting SRS
             </span>
           )}
           <ArrowRight class="h-3.5 w-3.5 text-slate-400 group-hover:text-[#203F5B] group-hover:translate-x-0.5 transition-all" />

@@ -1,10 +1,29 @@
 ---
 import AppLayout from '../layouts/AppLayout.astro';
-import RegistrationChart from '../components/dashboard/RegistrationChart.astro';
-import VerificationSection from '../components/dashboard/VerificationSection.astro';
 import LateDocumentsWidget from '../components/dashboard/LateDocumentsWidget.astro';
 import TicketsWidget from '../components/dashboard/TicketsWidget.astro';
-import { mockDashboardStats } from '../data/mockData';
+import { 
+  LayoutDashboard, 
+  Plus, 
+  Send, 
+  Search,
+  ArrowRight
+} from '@lucide/astro';
+import { getDb } from '../lib/db';
+
+// Real-time transmission pending count for sync
+let transmissionCount = 0;
+try {
+  const db = getDb();
+  const row = db.prepare(`
+    SELECT count(*) as count 
+    FROM documents doc 
+    JOIN domains d ON doc.domain_id = d.id
+  `).get() as { count: number } | undefined;
+  transmissionCount = row?.count ?? 0;
+} catch {
+  transmissionCount = 0;
+}
 ---
 
 <AppLayout 
@@ -12,35 +31,57 @@ import { mockDashboardStats } from '../data/mockData';
   subtitle="Hostino.ma Domain Name & Statutory Compliance Operations"
   currentPath="/"
 >
-  <div class="space-y-8">
-    <!-- 1. Domain Registration Monthly Comparison Graph (This Month vs Last Month) -->
-    <section aria-label="Monthly Registrations Graph">
-      <RegistrationChart 
-        dailyData={mockDashboardStats.dailyRegistrations}
-        totalThisMonth={mockDashboardStats.totalRegisteredThisMonth}
-        totalLastMonth={mockDashboardStats.totalRegisteredLastMonth}
-        growthPercentage={mockDashboardStats.growthPercentage}
-      />
-    </section>
+  <div class="space-y-6">
 
-    <!-- 2. Statutory Compliance & Review Queue (Under Review, Approved, Rejected, NDD Progress) -->
-    <section aria-label="Identity Verification Status">
-      <div class="mb-3 flex items-center justify-between">
-        <h2 class="text-sm font-bold text-[#203F5B] dark:text-white">
-          Document Verification Queue
-        </h2>
+    <!-- Top Action Banner / Header matching other pages -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+      <div class="flex items-center gap-3.5">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#00BD78] text-white shadow-md shadow-[#00BD78]/25">
+          <LayoutDashboard class="h-6 w-6 text-white" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+              Compliance Operations Dashboard
+            </h1>
+            <span class="rounded-full bg-emerald-50 text-[#00BD78] border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800 px-2.5 py-0.5 text-xs font-bold">
+              Live Overview
+            </span>
+          </div>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Hostino.ma domain name statutory compliance, document transmission & verification queue.
+          </p>
+        </div>
       </div>
 
-      <VerificationSection 
-        underReviewCount={mockDashboardStats.underReviewCount}
-        approvedCount={mockDashboardStats.approvedCount}
-        rejectedCount={mockDashboardStats.rejectedCount}
-        totalClientsCount={mockDashboardStats.totalClientsCount}
-      />
-    </section>
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <a 
+          href="/whois"
+          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer"
+        >
+          <Search class="h-3.5 w-3.5 text-slate-500" />
+          <span>WHOIS Lookup</span>
+        </a>
+        <a 
+          href="/transmission"
+          class="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-bold text-[#203F5B] hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300 transition-all cursor-pointer"
+        >
+          <Send class="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+          <span>Transmission ({transmissionCount})</span>
+        </a>
+        <a 
+          href="/domains/add"
+          class="inline-flex items-center gap-2 rounded-xl bg-[#00BD78] px-4 py-2 text-xs font-bold text-white shadow-md shadow-[#00BD78]/20 hover:bg-[#00a86b] transition-all cursor-pointer"
+        >
+          <Plus class="h-4 w-4" />
+          <span>Add Domain</span>
+        </a>
+      </div>
+    </div>
 
-    <!-- 3. Two Dedicated Single-Page Section Links: Transmission Queue & Tickets Portal -->
-    <section class="grid grid-cols-1 gap-8 xl:grid-cols-2 items-stretch" aria-label="Transmission Queue and Tickets">
+    <!-- Dedicated Section Links: Transmission Queue & Tickets Portal -->
+    <section class="grid grid-cols-1 gap-6 xl:grid-cols-2 items-stretch" aria-label="Transmission Queue and Tickets">
       <!-- Transmission Queue Section -->
       <div class="h-full flex flex-col">
         <LateDocumentsWidget />

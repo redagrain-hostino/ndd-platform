@@ -504,7 +504,7 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
         const cleanDomain = domain ? (domain.includes(',') ? domain.split(',')[0].trim() : domain.trim()) : '';
         return {
           subject: `URGENT – Vérification et activation du nom de domaine${cleanDomain ? ` ${cleanDomain}` : ''}`,
-          body: `Bonjour,\n\nLes documents justificatifs du nom de domaine suivant ont été téléversés sur SRS pour votre examen.\nMerci de bien vouloir procéder à sa vérification et à son activation :\n${cleanDomain || '[domain.ma]'}\n\nCordialement,`
+          body: `Bonjour,\n\nLes documents justificatifs du nom de domaine suivant ont été téléversés sur SRS.\nMerci de bien vouloir procéder à sa vérification et à son activation :\n${cleanDomain || '[domain.ma]'}\n\nCordialement,`
         };
       } else {
         let domainsList = '[domain.ma]';
@@ -516,7 +516,7 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
         }
         return {
           subject: `URGENT – Vérification et activation des noms de domaine`,
-          body: `Bonjour,\n\nLes documents justificatifs des noms de domaine suivants ont été téléversés sur SRS pour votre examen.\nMerci de bien vouloir procéder à leur vérification et à leur activation :\n${domainsList}\n\nCordialement,`
+          body: `Bonjour,\n\nLes documents justificatifs des noms de domaine suivants ont été téléversés sur SRS.\nMerci de bien vouloir procéder à leur vérification et à leur activation :\n${domainsList}\n\nCordialement,`
         };
       }
     }
@@ -570,7 +570,7 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
   const nameAutofillBadge = document.getElementById('name-autofill-badge');
   const emailAutofillBadge = document.getElementById('email-autofill-badge');
 
-  function setWhoisStatus(state: 'idle' | 'loading' | 'found' | 'not_found' | 'error') {
+  function setWhoisStatus(state: 'idle' | 'loading' | 'found' | 'not_found' | 'error' | 'api_down') {
     if (!whoisStatusEl) return;
     if (state === 'idle') {
       whoisStatusEl.classList.add('hidden');
@@ -585,6 +585,7 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
       loading: { html: '<svg class="h-3.5 w-3.5 animate-spin text-slate-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg><span class="text-slate-400 text-xs font-bold">Fetching…</span>' },
       found:   { html: '<svg class="h-3.5 w-3.5 text-[#00BD78]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span class="text-[#00BD78] text-xs font-bold">WHOIS found</span>' },
       not_found: { html: '<svg class="h-3.5 w-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span class="text-amber-600 dark:text-amber-400 text-xs font-bold">Not found</span>' },
+      api_down: { html: '<svg class="h-3.5 w-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg><span class="text-amber-600 dark:text-amber-400 text-xs font-bold" title="Full WHOIS details are temporarily unavailable due to ANRT API being down">WHOIS API down</span>' },
       error:   { html: '<svg class="h-3.5 w-3.5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg><span class="text-rose-600 dark:text-rose-400 text-xs font-bold">Lookup error</span>' },
     };
 
@@ -632,6 +633,12 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
       }
 
       const whois = data.whois && data.whois.data;
+      const isWhoisDown = Boolean(data.whois?.error);
+
+      if (isWhoisDown && !whois) {
+        setWhoisStatus('api_down');
+        return;
+      }
 
       if (!whois || whois.isAvailable) {
         setWhoisStatus('not_found');
@@ -875,7 +882,7 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
         if (domainInput) domainInput.value = domainNames.join(', ');
         if (subjectInput) subjectInput.value = `URGENT – Vérification et activation des noms de domaine (${domainNames.length} domaines)`;
         if (snippetInput) {
-          snippetInput.value = `Bonjour,\n\nLes documents justificatifs des noms de domaine suivants ont été téléversés sur SRS pour votre examen.\nMerci de bien vouloir procéder à leur vérification et à leur activation :\n${domainNames.map((d: string) => `• ${d}`).join('\n')}\n\nCordialement,`;
+          snippetInput.value = `Bonjour,\n\nLes documents justificatifs des noms de domaine suivants ont été téléversés sur SRS.\nMerci de bien vouloir procéder à leur vérification et à leur activation :\n${domainNames.map((d: string) => `• ${d}`).join('\n')}\n\nCordialement,`;
           isUserManualEdit = true;
         }
 

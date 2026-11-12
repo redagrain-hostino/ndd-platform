@@ -62,7 +62,7 @@ export const ALL: APIRoute = async ({ request, url }) => {
 
     const whois = whoisResult.status === 'fulfilled' 
       ? { data: whoisResult.value, error: null } 
-      : { data: null, error: whoisResult.reason?.message || 'WHOIS query failed' };
+      : { data: null, error: whoisResult.reason?.message || 'Full WHOIS details are temporarily unavailable due to ANRT registry service being down.' };
 
     const dns = dnsResult.status === 'fulfilled' 
       ? { data: dnsResult.value, error: null } 
@@ -72,6 +72,9 @@ export const ALL: APIRoute = async ({ request, url }) => {
     let anrtCompliance = null;
     if (isMaDomain && whois.data && !whois.data.isAvailable) {
       anrtCompliance = await checkAnrtCompliance(cleanDomain, whois.data.status);
+    } else if (isMaDomain && !whois.data && dns.data?.resolved) {
+      // If WHOIS is down, we can still check ANRT delegation compliance via DNS
+      anrtCompliance = await checkAnrtCompliance(cleanDomain);
     }
 
     // Comprehensive Status Evaluation (Active vs ServerHold vs Blocked)
@@ -79,8 +82,10 @@ export const ALL: APIRoute = async ({ request, url }) => {
     const hasServerHold = whoisStatuses.some(s => s.toLowerCase().includes('serverhold'));
     const isAnrtBlocked = anrtCompliance?.isBlocked ?? false;
     const isAvailable = whois.data?.isAvailable ?? false;
+    const isWhoisDown = !whois.data && Boolean(whois.error);
+    const hasDnsRecords = (dns.data?.records?.a?.length ?? 0) > 0 || (dns.data?.records?.ns?.length ?? 0) > 0;
 
-    let computedStatus: 'active' | 'server_hold' | 'anrt_blocked' | 'available' | 'client_hold' | 'inactive' = 'active';
+    let computedStatus: 'active' | 'server_hold' | 'anrt_blocked' | 'available' | 'client_hold' | 'inactive' | 'unknown' = 'active';
     let statusLabel = 'Active';
     let statusBadgeColor = 'emerald';
     let statusDescription = 'Domain is actively registered and operational in DNS.';
@@ -105,6 +110,16 @@ export const ALL: APIRoute = async ({ request, url }) => {
       statusLabel = 'Client Hold';
       statusBadgeColor = 'amber';
       statusDescription = 'The registrar has placed this domain on "clientHold". DNS resolution is suspended by registrar.';
+    } else if (isWhoisDown && !hasDnsRecords) {
+      computedStatus = 'unknown';
+      statusLabel = 'Status Unknown (WHOIS Down)';
+      statusBadgeColor = 'amber';
+      statusDescription = 'Could not retrieve registration info because ANRT WHOIS is down and DNS has no active records.';
+    } else if (isWhoisDown && hasDnsRecords) {
+      computedStatus = 'active';
+      statusLabel = 'Active (via DNS)';
+      statusBadgeColor = 'emerald';
+      statusDescription = 'Domain is active and resolves in DNS, but registry contact details are temporarily unavailable.';
     }
 
     const statusInfo = {
@@ -114,6 +129,7 @@ export const ALL: APIRoute = async ({ request, url }) => {
       description: statusDescription,
       hasServerHold,
       isAnrtBlocked,
+      isWhoisDown,
       isActive: computedStatus === 'active',
       rawStatuses: whoisStatuses
     };

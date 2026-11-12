@@ -28,7 +28,7 @@ export interface ParsedWhoisData {
  * Direct Port 43 TCP WHOIS Query to whois.registre.ma
  * 100% Free, Official, Real-time from ANRT
  */
-export async function queryMaWhois(domain: string, timeoutMs = 6000): Promise<ParsedWhoisData> {
+export async function queryMaWhois(domain: string, timeoutMs = 4000): Promise<ParsedWhoisData> {
   const cleanDomain = domain.trim().toLowerCase();
   
   return new Promise((resolve, reject) => {
@@ -37,7 +37,7 @@ export async function queryMaWhois(domain: string, timeoutMs = 6000): Promise<Pa
 
     const timer = setTimeout(() => {
       socket.destroy();
-      reject(new Error('Connection to whois.registre.ma timed out (6s)'));
+      reject(new Error('Full WHOIS details are temporarily unavailable due to ANRT registry service (whois.registre.ma) being unreachable.'));
     }, timeoutMs);
 
     socket.on('connect', () => {
@@ -56,7 +56,7 @@ export async function queryMaWhois(domain: string, timeoutMs = 6000): Promise<Pa
 
     socket.on('error', (err) => {
       clearTimeout(timer);
-      reject(new Error(`WHOIS socket error: ${err.message}`));
+      reject(new Error(`Full WHOIS details are temporarily unavailable due to ANRT registry service error: ${err.message}`));
     });
   });
 }

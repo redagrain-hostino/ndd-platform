@@ -1,7 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import { getDb } from '../../lib/db';
-import { Send, FileCheck2, User, Building, CheckCircle2, Clock, Copy, Check, Download } from '@lucide/astro';
+import { Send, FileCheck2, User, Building, CheckCircle2, Clock, Copy, Check, Download, RotateCcw } from '@lucide/astro';
 
 // Load only domains that have at least one uploaded document
 interface DocRow {
@@ -141,6 +141,16 @@ function fmtDate(str: string | null): string {
             Uploaded Documents — Pending Transmission
           </h2>
           <div class="flex items-center gap-3 sm:ml-auto flex-wrap">
+            <!-- Reset Filters button -->
+            <button
+              id="reset-filters-btn"
+              type="button"
+              class="hidden items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-500 hover:text-rose-600 hover:border-rose-300 dark:hover:border-rose-800 transition-all cursor-pointer shadow-2xs"
+              title="Reset all filters"
+            >
+              <RotateCcw class="h-3.5 w-3.5" />
+              <span>Reset</span>
+            </button>
             <!-- Bulk download as ZIP button -->
             <button
               id="download-selected-btn"
@@ -170,23 +180,81 @@ function fmtDate(str: string | null): string {
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
+          <table class="w-full table-fixed text-left text-sm min-w-[1190px]">
+            <colgroup>
+              <col class="w-12" />
+              <col class="w-[240px]" />
+              <col class="w-[180px]" />
+              <col class="w-[170px]" />
+              <col class="w-[130px]" />
+              <col class="w-[160px]" />
+              <col class="w-[150px]" />
+              <col class="w-[160px]" />
+            </colgroup>
             <thead class="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800">
-              <tr>
-                <th class="pl-5 pr-2 py-3.5 w-8">
+              <tr class="align-bottom">
+                <th class="pl-5 pr-2 pb-3.5 pt-4 w-12">
                   <input type="checkbox" id="select-all-cb" class="rounded border-slate-300 dark:border-slate-600 accent-[#00BD78] cursor-pointer" title="Select all" />
                 </th>
-                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Domain</th>
-                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Registrant</th>
-                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Document</th>
-                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Uploaded</th>
-                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <div class="flex items-center gap-2">
-                    <span>Download</span>
+                <th class="px-5 pb-3.5 pt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[240px]">Domain</th>
+                <th class="px-5 pb-3.5 pt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[180px]">Registrant</th>
+                <th class="px-5 pb-3.5 pt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[170px]">Document</th>
+                <th class="px-5 pb-3.5 pt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[130px]">Uploaded</th>
+                <th class="px-5 pb-3 pt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[160px]">
+                  <div class="flex flex-col gap-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Download</span>
+                    <div class="relative">
+                      <select
+                        id="filter-download"
+                        class="filter-select w-full appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-2.5 pr-7 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs hover:border-[#00BD78] focus:border-[#00BD78] focus:outline-none transition-colors cursor-pointer"
+                      >
+                        <option value="all">All</option>
+                        <option value="download">Download</option>
+                        <option value="downloaded">Downloaded</option>
+                      </select>
+                      <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                      </span>
+                    </div>
                   </div>
                 </th>
-                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">SRS</th>
-                <th class="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">ANRT</th>
+                <th class="px-5 pb-3 pt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[150px]">
+                  <div class="flex flex-col gap-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">SRS</span>
+                    <div class="relative">
+                      <select
+                        id="filter-srs"
+                        class="filter-select w-full appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-2.5 pr-7 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs hover:border-[#00BD78] focus:border-[#00BD78] focus:outline-none transition-colors cursor-pointer"
+                      >
+                        <option value="all">All</option>
+                        <option value="waiting">Waiting…</option>
+                        <option value="uploaded">Uploaded</option>
+                      </select>
+                      <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                      </span>
+                    </div>
+                  </div>
+                </th>
+                <th class="px-5 pb-3 pt-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[160px]">
+                  <div class="flex flex-col gap-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">ANRT</span>
+                    <div class="relative">
+                      <select
+                        id="filter-anrt"
+                        class="filter-select w-full appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-2.5 pr-7 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs hover:border-[#00BD78] focus:border-[#00BD78] focus:outline-none transition-colors cursor-pointer"
+                      >
+                        <option value="all">All</option>
+                        <option value="waiting">Waiting…</option>
+                        <option value="sent">Sent</option>
+                        <option value="not_required">Not Required</option>
+                      </select>
+                      <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                      </span>
+                    </div>
+                  </div>
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800" id="transmission-tbody">
@@ -196,12 +264,13 @@ function fmtDate(str: string | null): string {
                   data-doc-id={row.doc_id}
                   data-domain={row.domain_name}
                   data-domain-status={row.domain_status}
+                  data-downloaded={row.downloaded ? '1' : '0'}
                   data-href={`/domains/add?domain=${encodeURIComponent(row.domain_name)}`}
                   data-srs={row.srs_sent ? 'uploaded' : 'waiting'}
-                  data-anrt={row.anrt_sent ? 'sent' : 'waiting'}
+                  data-anrt={row.anrt_sent ? 'sent' : (row.domain_status === 'suspended' ? 'waiting' : 'not_required')}
                 >
                   <!-- Checkbox -->
-                  <td class="pl-5 pr-2 py-4 w-8">
+                  <td class="pl-5 pr-2 py-4 w-12">
                     <input
                       type="checkbox"
                       class="row-cb rounded border-slate-300 dark:border-slate-600 accent-[#00BD78] cursor-pointer"
@@ -211,12 +280,12 @@ function fmtDate(str: string | null): string {
                   </td>
 
                   <!-- Domain -->
-                  <td class="px-5 py-4">
-                    <div class="flex items-center gap-2">
-                      <span class="font-black text-slate-900 dark:text-white font-mono text-sm">{row.domain_name}</span>
+                  <td class="px-5 py-4 w-[240px]">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="font-black text-slate-900 dark:text-white font-mono text-sm truncate">{row.domain_name}</span>
                       <button
                         type="button"
-                        class="copy-domain-btn text-slate-400 hover:text-[#00BD78] transition-colors p-0.5 rounded cursor-pointer"
+                        class="copy-domain-btn text-slate-400 hover:text-[#00BD78] transition-colors p-0.5 rounded cursor-pointer shrink-0"
                         data-domain={row.domain_name}
                         title="Copy domain name"
                       >
@@ -224,11 +293,11 @@ function fmtDate(str: string | null): string {
                         <Check class="h-3.5 w-3.5 check-icon hidden text-[#00BD78]" />
                       </button>
                       {row.domain_status === 'suspended' ? (
-                        <span class="rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 text-xs font-bold dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-900">
+                        <span class="rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 text-xs font-bold dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-900 shrink-0">
                           Suspended
                         </span>
                       ) : (
-                        <span class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-xs font-bold dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800">
+                        <span class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-xs font-bold dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800 shrink-0">
                           Active
                         </span>
                       )}
@@ -236,36 +305,36 @@ function fmtDate(str: string | null): string {
                   </td>
 
                   <!-- Registrant -->
-                  <td class="px-5 py-4">
-                    <div class="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  <td class="px-5 py-4 w-[180px]">
+                    <div class="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200 min-w-0">
                       {row.doc_type === 'rc' ? (
                         <Building class="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       ) : (
                         <User class="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       )}
-                      <span>{row.client_name || '—'}</span>
+                      <span class="truncate">{row.client_name || '—'}</span>
                     </div>
                   </td>
 
                   <!-- Document -->
-                  <td class="px-5 py-4">
-                    <div class="flex items-center gap-2">
-                      <span class="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <td class="px-5 py-4 w-[170px]">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 shrink-0">
                         {row.doc_type}
                       </span>
-                      <span class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[140px]">{row.doc_file_name}</span>
+                      <span class="text-xs text-slate-500 dark:text-slate-400 truncate">{row.doc_file_name}</span>
                     </div>
                   </td>
 
                   <!-- Uploaded date -->
-                  <td class="px-5 py-4">
-                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                  <td class="px-5 py-4 w-[130px]">
+                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                       {fmtDate(row.doc_uploaded_at)}
                     </span>
                   </td>
 
                   <!-- Download Column -->
-                  <td class="px-5 py-4">
+                  <td class="px-5 py-4 w-[160px]">
                     <button
                       type="button"
                       class={`download-doc-btn inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-xs ${
@@ -292,7 +361,7 @@ function fmtDate(str: string | null): string {
                   </td>
 
                   <!-- SRS Column: Uploaded or Waiting -->
-                  <td class="px-5 py-4">
+                  <td class="px-5 py-4 w-[150px]">
                     <button
                       type="button"
                       class={`transmission-toggle inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer select-none ${
@@ -320,7 +389,7 @@ function fmtDate(str: string | null): string {
                   </td>
 
                   <!-- ANRT Column: Sent or Waiting if suspended -->
-                  <td class="px-5 py-4">
+                  <td class="px-5 py-4 w-[160px]">
                     {row.domain_status === 'suspended' ? (
                       <button
                         type="button"
@@ -415,12 +484,27 @@ function fmtDate(str: string | null): string {
 
   // Mark document as downloaded in UI
   function markDocAsDownloaded(docId: string | number) {
-    const btn = document.querySelector(`.download-doc-btn[data-doc-id="${docId}"]`);
+    const btn = document.querySelector(`.download-doc-btn[data-doc-id="${docId}"]`) as HTMLElement | null;
     if (btn) {
       btn.className = 'download-doc-btn inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 hover:border-[#00BD78] px-3 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-xs';
       btn.innerHTML = `<svg class="h-3.5 w-3.5 text-[#00BD78]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg><span>Downloaded</span>`;
-      (btn as HTMLElement).dataset.downloaded = '1';
+      btn.dataset.downloaded = '1';
+      btn.title = 'Downloaded — Click to download again';
     }
+    const row = document.querySelector(`tr[data-doc-id="${docId}"]`) as HTMLElement | null;
+    if (row) {
+      row.dataset.downloaded = '1';
+    }
+    if (typeof applyAllFilters === 'function') {
+      applyAllFilters();
+    }
+  }
+
+  function isDocPendingDownload(docId: string | number): boolean {
+    const btn = document.querySelector(`.download-doc-btn[data-doc-id="${docId}"]`) as HTMLElement | null;
+    if (btn) return btn.dataset.downloaded !== '1';
+    const row = document.querySelector(`tr[data-doc-id="${docId}"]`) as HTMLElement | null;
+    return row ? row.dataset.downloaded !== '1' : true;
   }
 
   // Single document download — use hidden <a> so it doesn't navigate away
@@ -440,6 +524,7 @@ function fmtDate(str: string | null): string {
 
       // Optimistically update UI to Downloaded
       markDocAsDownloaded(docId);
+      updateSelectionUI();
     });
   });
 
@@ -460,30 +545,38 @@ function fmtDate(str: string | null): string {
     return ids;
   }
 
-  function getAllVisibleDocIds(): number[] {
+  function getCheckedPendingDocIds(): number[] {
+    return getCheckedDocIds().filter(id => isDocPendingDownload(id));
+  }
+
+  function getAllVisiblePendingDocIds(): number[] {
     const ids: number[] = [];
     document.querySelectorAll<HTMLTableRowElement>('#transmission-tbody tr[data-doc-id]').forEach(row => {
       if (row.style.display !== 'none') {
         const id = Number(row.dataset.docId);
-        if (!isNaN(id) && id > 0) ids.push(id);
+        if (!isNaN(id) && id > 0 && isDocPendingDownload(id)) {
+          ids.push(id);
+        }
       }
     });
     return ids;
   }
 
   function updateSelectionUI() {
-    const checkedIds = getCheckedDocIds();
-    const count = checkedIds.length;
+    const checkedPending = getCheckedPendingDocIds();
+    const count = checkedPending.length;
 
     const labelText = count > 0 ? `Bulk Download ZIP (${count})` : 'Bulk Download as ZIP';
     if (downloadSelectedLabel) downloadSelectedLabel.textContent = labelText;
     if (bulkDownloadZipLabel) bulkDownloadZipLabel.textContent = labelText;
 
     if (selectAllCb) {
-      const allVisibleCbs = Array.from(document.querySelectorAll<HTMLInputElement>('.row-cb')).filter(
-        cb => cb.closest('tr')?.style.display !== 'none'
-      );
-      selectAllCb.checked = allVisibleCbs.length > 0 && allVisibleCbs.every(cb => cb.checked);
+      const allVisiblePendingCbs = Array.from(document.querySelectorAll<HTMLInputElement>('.row-cb')).filter(cb => {
+        const row = cb.closest('tr');
+        const id = Number(cb.dataset.docId);
+        return row && row.style.display !== 'none' && isDocPendingDownload(id);
+      });
+      selectAllCb.checked = allVisiblePendingCbs.length > 0 && allVisiblePendingCbs.every(cb => cb.checked);
     }
   }
 
@@ -492,8 +585,14 @@ function fmtDate(str: string | null): string {
     const isChecked = selectAllCb.checked;
     document.querySelectorAll<HTMLInputElement>('.row-cb').forEach(cb => {
       const row = cb.closest('tr');
+      const id = Number(cb.dataset.docId);
       if (row && row.style.display !== 'none') {
-        cb.checked = isChecked;
+        // Only select rows that have status "Download" (not already downloaded)
+        if (!isChecked) {
+          cb.checked = false;
+        } else if (isDocPendingDownload(id)) {
+          cb.checked = true;
+        }
       }
     });
     updateSelectionUI();
@@ -509,12 +608,22 @@ function fmtDate(str: string | null): string {
   });
 
   async function triggerBulkDownload() {
-    let docIds = getCheckedDocIds();
-    if (docIds.length === 0) {
-      docIds = getAllVisibleDocIds();
+    const totalChecked = getCheckedDocIds().length;
+    let docIds = getCheckedPendingDocIds();
+
+    // If checkboxes were selected but all were already downloaded
+    if (totalChecked > 0 && docIds.length === 0) {
+      alert('The selected document(s) have already been downloaded.');
+      return;
     }
+
+    // If no checkboxes were checked, take all visible pending documents
+    if (totalChecked === 0) {
+      docIds = getAllVisiblePendingDocIds();
+    }
+
     if (docIds.length === 0) {
-      alert('No documents available to download.');
+      alert('No documents with status "Download" available. All documents have already been downloaded.');
       return;
     }
 
@@ -549,6 +658,15 @@ function fmtDate(str: string | null): string {
 
       // Mark all downloaded docs as downloaded in UI
       docIds.forEach(id => markDocAsDownloaded(id));
+
+      // Uncheck the downloaded items
+      document.querySelectorAll<HTMLInputElement>('.row-cb:checked').forEach(cb => {
+        const id = Number(cb.dataset.docId);
+        if (docIds.includes(id)) {
+          cb.checked = false;
+        }
+      });
+      updateSelectionUI();
     } catch (err) {
       console.error('Batch download failed:', err);
       alert('Failed to download documents.');
@@ -572,49 +690,137 @@ function fmtDate(str: string | null): string {
     triggerBulkDownload();
   });
 
-  // Search / filter rows
+  // ── Filters & Persistence ──────────────────────────────────────────────────
+  const downloadFilter = document.getElementById('filter-download') as HTMLSelectElement | null;
+  const srsFilter = document.getElementById('filter-srs') as HTMLSelectElement | null;
+  const anrtFilter = document.getElementById('filter-anrt') as HTMLSelectElement | null;
   const searchInput = document.getElementById('transmission-search') as HTMLInputElement | null;
+  const resetFiltersBtn = document.getElementById('reset-filters-btn') as HTMLButtonElement | null;
   const tbody = document.getElementById('transmission-tbody');
   const countBadge = document.getElementById('transmission-count');
   const totalDocs = tbody ? tbody.querySelectorAll('tr[data-href]').length : 0;
 
-  searchInput?.addEventListener('input', () => {
-    const q = searchInput.value.trim().toLowerCase();
+  const STORAGE_KEY_PREFIX = 'ndd_transmission_filter_';
+
+  function updateSelectActiveStyle(el: HTMLSelectElement | null) {
+    if (!el) return;
+    const isActive = el.value !== 'all';
+    if (isActive) {
+      el.classList.add('border-[#00BD78]', 'bg-emerald-50/70', 'text-emerald-800', 'dark:bg-emerald-950/40', 'dark:text-emerald-300', 'dark:border-emerald-700');
+      el.classList.remove('border-slate-200', 'dark:border-slate-700', 'bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+    } else {
+      el.classList.remove('border-[#00BD78]', 'bg-emerald-50/70', 'text-emerald-800', 'dark:bg-emerald-950/40', 'dark:text-emerald-300', 'dark:border-emerald-700');
+      el.classList.add('border-slate-200', 'dark:border-slate-700', 'bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+    }
+  }
+
+  function saveCurrentFilters() {
+    const dl = downloadFilter?.value || 'all';
+    const srs = srsFilter?.value || 'all';
+    const anrt = anrtFilter?.value || 'all';
+    const q = searchInput?.value.trim() || '';
+
+    try {
+      localStorage.setItem(STORAGE_KEY_PREFIX + 'download', dl);
+      localStorage.setItem(STORAGE_KEY_PREFIX + 'srs', srs);
+      localStorage.setItem(STORAGE_KEY_PREFIX + 'anrt', anrt);
+      localStorage.setItem(STORAGE_KEY_PREFIX + 'search', q);
+
+      const url = new URL(window.location.href);
+      if (dl !== 'all') url.searchParams.set('download', dl); else url.searchParams.delete('download');
+      if (srs !== 'all') url.searchParams.set('srs', srs); else url.searchParams.delete('srs');
+      if (anrt !== 'all') url.searchParams.set('anrt', anrt); else url.searchParams.delete('anrt');
+      if (q) url.searchParams.set('search', q); else url.searchParams.delete('search');
+      window.history.replaceState({}, '', url.toString());
+    } catch {}
+  }
+
+  function applyAllFilters() {
     if (!tbody) return;
+
+    const dlVal = downloadFilter?.value || 'all';
+    const srsVal = srsFilter?.value || 'all';
+    const anrtVal = anrtFilter?.value || 'all';
+    const q = searchInput?.value.trim().toLowerCase() || '';
+
+    updateSelectActiveStyle(downloadFilter);
+    updateSelectActiveStyle(srsFilter);
+    updateSelectActiveStyle(anrtFilter);
 
     let visible = 0;
     tbody.querySelectorAll<HTMLTableRowElement>('tr[data-href]').forEach(row => {
+      const isDownloaded = row.dataset.downloaded === '1';
+      let matchDl = true;
+      if (dlVal === 'download') matchDl = !isDownloaded;
+      else if (dlVal === 'downloaded') matchDl = isDownloaded;
+
+      let matchSrs = true;
+      if (srsVal !== 'all') matchSrs = row.dataset.srs === srsVal;
+
+      let matchAnrt = true;
+      if (anrtVal !== 'all') matchAnrt = row.dataset.anrt === anrtVal;
+
       const text = row.textContent?.toLowerCase() ?? '';
-      const match = !q || text.includes(q);
-      row.style.display = match ? '' : 'none';
-      if (match) visible++;
+      const matchSearch = !q || text.includes(q);
+
+      const isVisible = matchDl && matchSrs && matchAnrt && matchSearch;
+      row.style.display = isVisible ? '' : 'none';
+      if (isVisible) visible++;
     });
 
     // Update count badge
+    const hasFilter = dlVal !== 'all' || srsVal !== 'all' || anrtVal !== 'all' || Boolean(q);
     if (countBadge) {
-      countBadge.textContent = q
+      countBadge.textContent = hasFilter
         ? `${visible} of ${totalDocs} document${totalDocs !== 1 ? 's' : ''}`
         : `${totalDocs} document${totalDocs !== 1 ? 's' : ''}`;
     }
 
-    // Update select-all state based on visible items
-    updateSelectionUI();
+    // Toggle reset button
+    if (resetFiltersBtn) {
+      if (hasFilter) {
+        resetFiltersBtn.classList.remove('hidden');
+        resetFiltersBtn.classList.add('inline-flex');
+      } else {
+        resetFiltersBtn.classList.add('hidden');
+        resetFiltersBtn.classList.remove('inline-flex');
+      }
+    }
 
-    // Show/hide empty-search notice
-    let emptyNotice = tbody.querySelector<HTMLTableRowElement>('#search-empty-row');
-    if (visible === 0 && q) {
+    // Empty state notice
+    let emptyNotice = tbody.querySelector<HTMLTableRowElement>('#transmission-empty-row');
+    if (visible === 0 && totalDocs > 0) {
       if (!emptyNotice) {
         emptyNotice = document.createElement('tr');
-        emptyNotice.id = 'search-empty-row';
-        emptyNotice.innerHTML = `<td colspan="8" class="px-6 py-12 text-center text-sm text-slate-400 dark:text-slate-500">No results for "<span class="font-semibold text-slate-600 dark:text-slate-300">${q}</span>"</td>`;
+        emptyNotice.id = 'transmission-empty-row';
+        emptyNotice.innerHTML = `<td colspan="8" class="px-6 py-12 text-center text-sm text-slate-400 dark:text-slate-500">No documents match the active filter criteria.</td>`;
         tbody.appendChild(emptyNotice);
       } else {
-        (emptyNotice.querySelector('span') as HTMLElement).textContent = q;
         emptyNotice.style.display = '';
       }
     } else if (emptyNotice) {
       emptyNotice.style.display = 'none';
     }
+
+    updateSelectionUI();
+  }
+
+  function handleFilterChange() {
+    saveCurrentFilters();
+    applyAllFilters();
+  }
+
+  downloadFilter?.addEventListener('change', handleFilterChange);
+  srsFilter?.addEventListener('change', handleFilterChange);
+  anrtFilter?.addEventListener('change', handleFilterChange);
+  searchInput?.addEventListener('input', handleFilterChange);
+
+  resetFiltersBtn?.addEventListener('click', () => {
+    if (downloadFilter) downloadFilter.value = 'all';
+    if (srsFilter) srsFilter.value = 'all';
+    if (anrtFilter) anrtFilter.value = 'all';
+    if (searchInput) searchInput.value = '';
+    handleFilterChange();
   });
 
   // Toggle SRS (Uploaded/Waiting) or ANRT (Sent/Waiting) transmission status
@@ -651,6 +857,18 @@ function fmtDate(str: string | null): string {
         ? `<svg class="h-3.5 w-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg><span>${label}</span>`
         : `<svg class="h-3.5 w-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>${label}</span>`;
 
+      // Update row data attributes
+      const row = btn.closest('tr') as HTMLTableRowElement | null;
+      if (row) {
+        if (target === 'SRS') {
+          row.dataset.srs = newStatus;
+        } else {
+          row.dataset.anrt = newStatus;
+        }
+      }
+
+      applyAllFilters();
+
       // Persist via API
       if (docId) {
         try {
@@ -665,4 +883,32 @@ function fmtDate(str: string | null): string {
       }
     });
   });
+
+  // Restore saved filter state on load so filters stay constant across page reloads
+  function initFilters() {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const savedDl = urlParams.get('download') || localStorage.getItem(STORAGE_KEY_PREFIX + 'download') || 'all';
+      const savedSrs = urlParams.get('srs') || localStorage.getItem(STORAGE_KEY_PREFIX + 'srs') || 'all';
+      const savedAnrt = urlParams.get('anrt') || localStorage.getItem(STORAGE_KEY_PREFIX + 'anrt') || 'all';
+      const savedSearch = urlParams.get('search') || localStorage.getItem(STORAGE_KEY_PREFIX + 'search') || '';
+
+      if (downloadFilter && ['all', 'download', 'downloaded'].includes(savedDl)) {
+        downloadFilter.value = savedDl;
+      }
+      if (srsFilter && ['all', 'waiting', 'uploaded'].includes(savedSrs)) {
+        srsFilter.value = savedSrs;
+      }
+      if (anrtFilter && ['all', 'waiting', 'sent', 'not_required'].includes(savedAnrt)) {
+        anrtFilter.value = savedAnrt;
+      }
+      if (searchInput && savedSearch) {
+        searchInput.value = savedSearch;
+      }
+    } catch {}
+
+    applyAllFilters();
+  }
+
+  initFilters();
 </script>

@@ -19,12 +19,16 @@ import { getDb } from '../../lib/db';
 let transmissionPendingCount = 0;
 try {
   const db = getDb();
-  const row = db.prepare('SELECT count(*) as count FROM documents WHERE srs_sent = 0 OR anrt_sent = 0').get();
+  const row = db.prepare(`
+    SELECT count(*) as count 
+    FROM documents doc 
+    JOIN domains d ON doc.domain_id = d.id
+  `).get() as { count: number } | undefined;
   transmissionPendingCount = row?.count ?? 0;
 } catch {
   try {
     const db = getDb();
-    const row = db.prepare('SELECT count(*) as count FROM documents').get();
+    const row = db.prepare('SELECT count(*) as count FROM documents').get() as { count: number } | undefined;
     transmissionPendingCount = row?.count ?? 0;
   } catch {
     transmissionPendingCount = 0;
@@ -106,13 +110,6 @@ const domainSubItems = [
             <CirclePlus class={`h-4.5 w-4.5 transition-transform group-hover:scale-110 ${currentPath === '/domains/add' ? 'text-white' : 'text-[#203F5B]/60 group-hover:text-[#00BD78] dark:text-slate-400'}`} />
             <span class={currentPath === '/domains/add' ? 'text-white font-bold' : ''}>ADD DOMAIN & DOCS</span>
           </div>
-          <span class={`rounded-full px-2 py-0.2 text-xs font-bold ${
-            currentPath === '/domains/add'
-              ? 'bg-white/25 text-white'
-              : 'bg-[#00BD78]/15 border border-[#00BD78]/40 text-[#00BD78] dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300'
-          }`}>
-            New
-          </span>
         </a>
 <!-- Domain Name
         <div class="space-y-1" id="domain-names-group">
@@ -195,11 +192,14 @@ const domainSubItems = [
             <Send class={`h-4.5 w-4.5 transition-transform group-hover:scale-110 ${currentPath.startsWith('/transmission') ? 'text-white' : 'text-[#203F5B]/60 group-hover:text-[#00BD78] dark:text-slate-400'}`} />
             <span class={currentPath.startsWith('/transmission') ? 'text-white font-bold' : ''}>TRANSMISSION QUEUE</span>
           </div>
-          <span class={`rounded-full px-2 py-0.2 text-xs font-bold ${
-            currentPath.startsWith('/transmission')
-              ? 'bg-white/25 text-white'
-              : 'bg-white/80 border border-[#203F5B]/10 text-[#203F5B]/70 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
-          }`}>
+          <span
+            id="sidebar-transmission-count"
+            class={`rounded-full px-2 py-0.2 text-xs font-bold ${
+              currentPath.startsWith('/transmission')
+                ? 'bg-white/25 text-white'
+                : 'bg-white/80 border border-[#203F5B]/10 text-[#203F5B]/70 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
+            }`}
+          >
             {transmissionPendingCount}
           </span>
         </a>
