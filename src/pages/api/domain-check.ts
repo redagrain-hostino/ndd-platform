@@ -62,7 +62,7 @@ export const ALL: APIRoute = async ({ request, url }) => {
 
     const whois = whoisResult.status === 'fulfilled' 
       ? { data: whoisResult.value, error: null } 
-      : { data: null, error: whoisResult.reason?.message || 'Full WHOIS details are temporarily unavailable due to ANRT registry service being down.' };
+      : { data: null, error: whoisResult.reason?.message || 'WHOIS lookup failed: all sources (TCP port 43, whoisjson.com, rdap.org) are unreachable.' };
 
     const dns = dnsResult.status === 'fulfilled' 
       ? { data: dnsResult.value, error: null } 
