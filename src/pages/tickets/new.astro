@@ -79,15 +79,7 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Target Domain Name *
                 </label>
-                <button
-                  type="button"
-                  id="btn-load-nxdomain-bulk"
-                  class="text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400 flex items-center gap-1 cursor-pointer transition-colors"
-                  title="Load all domains marked with NXDOMAIN_NO_DOCS badge from database for a bulk ticket"
-                >
-                  <AlertTriangle class="h-3 w-3" />
-                  <span>Load NXDomain Badge Domains</span>
-                </button>
+
               </div>
               <div class="relative">
                 <Globe class="absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
