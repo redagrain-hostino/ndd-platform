@@ -79,14 +79,10 @@ function queryMaWhoisTcp(domain: string, timeoutMs = 4000): Promise<ParsedWhoisD
     });
   }
 
-  // ── Direct path (bind to local Moroccan interface if set) ────────────────
-  // WHOIS_LOCAL_ADDRESS = your machine's real NIC IP (e.g. 192.168.x.x or public MA IP)
-  // This forces the socket out through that interface, bypassing the VPN's routing table.
-  const localAddress = process.env.WHOIS_LOCAL_ADDRESS?.trim() || undefined;
-
+  // ── Direct path ───────────────────────────────────────────────────────────
   return new Promise((resolve, reject) => {
     let receivedData = '';
-    const socket = net.createConnection({ host: 'whois.registre.ma', port: 43, localAddress });
+    const socket = net.createConnection({ host: 'whois.registre.ma', port: 43 });
 
     const timer = setTimeout(() => {
       socket.destroy();
