@@ -1,4 +1,5 @@
 import net from 'node:net';
+import { SocksClient } from 'socks';
 
 export interface ParsedWhoisData {
   domainName?: string;
@@ -26,9 +27,59 @@ export interface ParsedWhoisData {
 
 /**
  * Direct Port 43 TCP WHOIS Query to whois.registre.ma
- * 100% Free, Official, Real-time from ANRT
+ * Routes through a SOCKS5 proxy when WHOIS_SOCKS5_PROXY is set in .env,
+ * so a Moroccan IP can be used for this specific connection even when
+ * the machine is on a US/foreign VPN for everything else.
+ *
+ * WHOIS_SOCKS5_PROXY format:  host:port  (e.g. "proxy.example.ma:1080")
+ * Optional auth:              WHOIS_SOCKS5_USER / WHOIS_SOCKS5_PASS
  */
 function queryMaWhoisTcp(domain: string, timeoutMs = 4000): Promise<ParsedWhoisData> {
+  const proxyEnv = process.env.WHOIS_SOCKS5_PROXY?.trim();
+
+  // ── Proxy path (Moroccan SOCKS5) ──────────────────────────────────────────
+  if (proxyEnv) {
+    const [proxyHost, proxyPortStr] = proxyEnv.split(':');
+    const proxyPort = parseInt(proxyPortStr || '1080', 10);
+    const proxyUser = process.env.WHOIS_SOCKS5_USER;
+    const proxyPass = process.env.WHOIS_SOCKS5_PASS;
+
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('TCP timeout via SOCKS5 proxy')), timeoutMs);
+
+      SocksClient.createConnection({
+        proxy: {
+          host: proxyHost,
+          port: proxyPort,
+          type: 5,
+          ...(proxyUser && proxyPass
+            ? { userId: proxyUser, password: proxyPass }
+            : {})
+        },
+        command: 'connect',
+        destination: { host: 'whois.registre.ma', port: 43 }
+      })
+        .then(({ socket }) => {
+          let receivedData = '';
+          socket.write(`${domain}\r\n`);
+          socket.on('data', (chunk) => { receivedData += chunk.toString('utf-8'); });
+          socket.on('end', () => {
+            clearTimeout(timer);
+            resolve(parseMaWhoisText(domain, receivedData));
+          });
+          socket.on('error', (err) => {
+            clearTimeout(timer);
+            reject(new Error(`SOCKS5 socket error: ${err.message}`));
+          });
+        })
+        .catch((err) => {
+          clearTimeout(timer);
+          reject(new Error(`SOCKS5 connect failed: ${err.message}`));
+        });
+    });
+  }
+
+  // ── Direct path (no proxy) ────────────────────────────────────────────────
   return new Promise((resolve, reject) => {
     let receivedData = '';
     const socket = net.createConnection({ host: 'whois.registre.ma', port: 43 });
@@ -38,20 +89,12 @@ function queryMaWhoisTcp(domain: string, timeoutMs = 4000): Promise<ParsedWhoisD
       reject(new Error('TCP timeout: whois.registre.ma port 43 unreachable'));
     }, timeoutMs);
 
-    socket.on('connect', () => {
-      socket.write(`${domain}\r\n`);
-    });
-
-    socket.on('data', (chunk) => {
-      receivedData += chunk.toString('utf-8');
-    });
-
+    socket.on('connect', () => { socket.write(`${domain}\r\n`); });
+    socket.on('data', (chunk) => { receivedData += chunk.toString('utf-8'); });
     socket.on('end', () => {
       clearTimeout(timer);
-      const parsed = parseMaWhoisText(domain, receivedData);
-      resolve(parsed);
+      resolve(parseMaWhoisText(domain, receivedData));
     });
-
     socket.on('error', (err) => {
       clearTimeout(timer);
       reject(new Error(`TCP error: ${err.message}`));

@@ -19,6 +19,7 @@
     "better-sqlite3": "^13.0.3",
     "lucide-astro": "^0.556.0",
     "pdf-lib": "^1.17.1",
+    "socks": "^2.8.10",
     "tailwindcss": "^4.3.3"
   },
   "allowScripts": {
