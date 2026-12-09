@@ -1,7 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import { getDb } from '../../lib/db';
-import { Send, FileCheck2, User, Building, CheckCircle2, Clock, Copy, Check, Download, RotateCcw } from '@lucide/astro';
+import { FileCheck2, User, Building, CheckCircle2, Clock, Copy, Check, Download, RotateCcw } from '@lucide/astro';
 
 // Load only domains that have at least one uploaded document
 interface DocRow {
@@ -93,26 +93,6 @@ function fmtDate(str: string | null): string {
   currentPath="/transmission"
 >
   <div class="space-y-6">
-
-    <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#203F5B] text-white shadow-sm">
-          <Send class="h-5 w-5" />
-        </div>
-        <div>
-          <div class="flex items-center gap-2.5">
-            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">Transmission Queue</h1>
-            <span class="rounded-full bg-emerald-50 text-[#00BD78] border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800 px-2.5 py-0.5 text-xs font-bold">
-              {domains.length}
-            </span>
-          </div>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage compliance documents awaiting SRS & ANRT transmission
-          </p>
-        </div>
-      </div>
-    </div>
 
     {dbError && (
       <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">

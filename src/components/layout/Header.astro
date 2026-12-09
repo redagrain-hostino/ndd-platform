@@ -1,7 +1,348 @@
 ---
-// Header emptied from links and content
+import {
+  Bell,
+  ChevronDown,
+  CirclePlus,
+  Globe,
+  LayoutDashboard,
+  LifeBuoy,
+  ListTodo,
+  LogOut,
+  Search,
+  Send,
+  ShieldCheck,
+  X,
+} from '@lucide/astro';
+import { mockTasks } from '../../data/mockData';
+
+interface Props {
+  title?: string;
+  subtitle?: string;
+  currentPath?: string;
+}
+
+const {
+  title = 'Hostino NDD Platform',
+  subtitle = 'Domain Name & ANRT Compliance System',
+  currentPath = '/',
+} = Astro.props;
+
+const activeTasks = mockTasks.filter((t) => t.status !== 'completed');
+const taskNotifications = activeTasks.slice(0, 5);
+const badgeCount = activeTasks.length;
+
+const accountLinks = [
+  { label: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { label: 'Add Domain & Docs', href: '/domains/add', icon: CirclePlus },
+  { label: 'Transmission Queue', href: '/transmission', icon: Send },
+  { label: 'WHOIS & DNS Check', href: '/whois', icon: Search },
+  { label: 'Ticket Portal', href: '/tickets', icon: LifeBuoy },
+  { label: 'Tasks', href: '/tasks', icon: ListTodo },
+];
+const pageIconRules = [
+  { prefix: '/domains/add', icon: CirclePlus },
+  { prefix: '/domains', icon: Globe },
+  { prefix: '/transmission', icon: Send },
+  { prefix: '/whois', icon: Search },
+  { prefix: '/tickets', icon: LifeBuoy },
+  { prefix: '/tasks', icon: ListTodo },
+  { prefix: '/verifications', icon: ShieldCheck },
+];
+
+const HeaderIcon =
+  currentPath === '/'
+    ? LayoutDashboard
+    : pageIconRules.find((rule) => currentPath.startsWith(rule.prefix))?.icon ?? LayoutDashboard;
 ---
 
-<header class="w-full">
-  <!-- Empty Header -->
+<header class="sticky top-0 z-30 flex h-20 w-full items-center justify-between gap-4 border-b border-[#203F5B]/10 bg-white/95 px-8 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+  <!-- Left: Page Icon First + Larger Title -->
+  <div class="flex min-w-0 items-center gap-3.5">
+    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#00BD78] text-white shadow-md shadow-[#00BD78]/20">
+      <HeaderIcon class="h-5.5 w-5.5" />
+    </div>
+    <div class="min-w-0">
+      <h1 class="truncate text-xl sm:text-2xl font-black tracking-tight text-[#203F5B] dark:text-white">
+        {title}
+      </h1>
+      <p class="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
+        {subtitle}
+      </p>
+    </div>
+  </div>
+
+  <!-- Right: Notification Icon + Account Avatar with beside-anchored modals -->
+  <div class="flex items-center gap-3 shrink-0">
+    <!-- Notification Trigger & Modal -->
+    <div class="relative" id="header-notif-wrapper">
+      <button
+        type="button"
+        id="header-notif-btn"
+        aria-label="Open notifications"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="header-notif-modal"
+        class="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-[#F8F8F8] text-[#203F5B] transition-all hover:border-[#00BD78]/50 hover:bg-white hover:text-[#00BD78] hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-[#00BD78]/25 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+      >
+        <Bell class="h-4.5 w-4.5" />
+        {badgeCount > 0 && (
+          <span
+            id="header-notif-badge"
+            class="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#00BD78] px-1 text-[10px] font-extrabold text-white ring-2 ring-white dark:ring-slate-900"
+          >
+            {badgeCount > 99 ? '99+' : badgeCount}
+          </span>
+        )}
+      </button>
+
+      <!-- Task Notification Modal beside the Notification Icon -->
+      <div
+        id="header-notif-modal"
+        role="dialog"
+        aria-label="Task Notifications"
+        class="hidden absolute right-0 top-full mt-2.5 sm:right-full sm:top-0 sm:mt-0 sm:mr-3 w-80 sm:w-[420px] rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/10 ring-1 ring-black/5 z-50 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/40"
+      >
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <ListTodo class="h-4.5 w-4.5 text-[#00BD78]" />
+            <h3 class="text-sm font-extrabold text-[#203F5B] dark:text-white">
+              Tasks ({badgeCount})
+            </h3>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="header-notif-mark-read"
+              class="rounded-lg px-2.5 py-1 text-xs font-bold text-[#00BD78] hover:bg-emerald-50 transition-colors cursor-pointer dark:hover:bg-emerald-950/40"
+            >
+              Mark read
+            </button>
+            <button
+              type="button"
+              id="header-notif-close"
+              aria-label="Close notifications"
+              class="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X class="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div class="max-h-96 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800" id="header-notif-list">
+          {taskNotifications.length === 0 ? (
+            <div class="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              No pending tasks.
+            </div>
+          ) : (
+            taskNotifications.map((task) => (
+              <a
+                href="/tasks"
+                class="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+              >
+                <span
+                  data-notif-dot
+                  class={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
+                    task.priority === 'urgent'
+                      ? 'bg-rose-500'
+                      : task.priority === 'high'
+                      ? 'bg-amber-500'
+                      : 'bg-[#00BD78]'
+                  }`}
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="line-clamp-2 text-[13px] font-semibold leading-snug text-[#203F5B] dark:text-white">
+                    {task.title}
+                  </p>
+                  <p class="mt-1 text-xs text-slate-400">
+                    Due {task.dueDate} • {task.priority}
+                  </p>
+                </div>
+              </a>
+            ))
+          )}
+        </div>
+
+        <a
+          href="/tasks"
+          class="block border-t border-slate-100 px-4 py-3 text-center text-xs font-bold text-[#203F5B] hover:bg-slate-50 hover:text-[#00BD78] rounded-b-2xl transition-colors dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800/60"
+        >
+          View all tasks →
+        </a>
+      </div>
+    </div>
+
+    <!-- Account Image Trigger & Modal -->
+    <div class="relative" id="header-account-wrapper">
+      <button
+        type="button"
+        id="header-account-btn"
+        aria-label="Open account menu"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="header-account-modal"
+        class="group flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-[#F8F8F8] py-1.5 pl-1.5 pr-3 transition-all hover:border-[#00BD78]/50 hover:bg-white hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-[#00BD78]/25 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+      >
+        <div class="relative shrink-0">
+          <img
+            src="/avatar-account.svg?v=2"
+            alt="Reda Grain"
+            class="h-8 w-8 rounded-full object-cover ring-2 ring-[#00BD78]/35"
+          />
+          <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400 dark:border-slate-800"></span>
+        </div>
+        <div class="hidden text-left md:block">
+          <p class="text-xs font-bold leading-tight text-[#203F5B] dark:text-white">Reda Grain</p>
+          <p class="text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400">Account Manager</p>
+        </div>
+        <ChevronDown
+          id="header-account-chevron"
+          class="h-3.5 w-3.5 text-slate-400 transition-transform duration-200 group-hover:text-[#00BD78]"
+        />
+      </button>
+
+      <!-- Account Modal beside the Account Image -->
+      <div
+        id="header-account-modal"
+        role="dialog"
+        aria-label="Account options"
+        class="hidden absolute right-0 top-full mt-2.5 sm:right-full sm:top-0 sm:mt-0 sm:mr-3 w-72 rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/10 ring-1 ring-black/5 z-50 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/40"
+      >
+        <!-- Account Info Header -->
+        <div class="flex items-center gap-3 border-b border-slate-100 p-3.5 dark:border-slate-800">
+          <img
+            src="/avatar-account.svg?v=2"
+            alt="Reda Grain"
+            class="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#00BD78]/30"
+          />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <p class="truncate text-xs font-extrabold text-[#203F5B] dark:text-white">Reda Grain</p>
+              <span class="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">
+                Active
+              </span>
+            </div>
+            <p class="truncate text-[11px] text-slate-500 dark:text-slate-400">reda.grain@hostino.ma</p>
+          </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="p-2">
+          <p class="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            Quick Links
+          </p>
+          <div class="space-y-0.5">
+            {accountLinks.map((link) => {
+              const Icon = link.icon;
+              const isActive =
+                link.href === '/'
+                  ? currentPath === '/'
+                  : currentPath.startsWith(link.href);
+              return (
+                <a
+                  href={link.href}
+                  class={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-[#00BD78]/12 text-[#00BD78] font-bold'
+                      : 'text-[#203F5B] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Icon class={`h-3.5 w-3.5 ${isActive ? 'text-[#00BD78]' : 'text-slate-400'}`} />
+                  <span>{link.label}</span>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+
+        <!-- Log out -->
+        <div class="border-t border-slate-100 p-2 dark:border-slate-800">
+          <a
+            href="/login"
+            class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+          >
+            <LogOut class="h-3.5 w-3.5" />
+            <span>Log out</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 </header>
+
+<script>
+  const notifWrapper = document.getElementById('header-notif-wrapper');
+  const notifBtn = document.getElementById('header-notif-btn');
+  const notifModal = document.getElementById('header-notif-modal');
+  const notifCloseBtn = document.getElementById('header-notif-close');
+  const notifMarkReadBtn = document.getElementById('header-notif-mark-read');
+  const notifBadge = document.getElementById('header-notif-badge');
+
+  const accountWrapper = document.getElementById('header-account-wrapper');
+  const accountBtn = document.getElementById('header-account-btn');
+  const accountModal = document.getElementById('header-account-modal');
+  const accountChevron = document.getElementById('header-account-chevron');
+
+  const READ_KEY = 'ndd_header_task_notifications_read';
+
+  function applyReadState() {
+    if (localStorage.getItem(READ_KEY) !== 'true') return;
+    notifBadge?.classList.add('hidden');
+    document.querySelectorAll('#header-notif-list [data-notif-dot]').forEach((dot) => {
+      dot.classList.remove('bg-rose-500', 'bg-amber-500', 'bg-[#00BD78]');
+      dot.classList.add('bg-slate-300');
+    });
+  }
+
+  function setNotifOpen(open: boolean) {
+    if (!notifModal || !notifBtn) return;
+    notifModal.classList.toggle('hidden', !open);
+    notifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) setAccountOpen(false);
+  }
+
+  function setAccountOpen(open: boolean) {
+    if (!accountModal || !accountBtn) return;
+    accountModal.classList.toggle('hidden', !open);
+    accountBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    accountChevron?.classList.toggle('rotate-180', open);
+    if (open) setNotifOpen(false);
+  }
+
+  notifBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = notifBtn.getAttribute('aria-expanded') === 'true';
+    setNotifOpen(!isOpen);
+  });
+
+  notifCloseBtn?.addEventListener('click', () => setNotifOpen(false));
+
+  notifMarkReadBtn?.addEventListener('click', () => {
+    localStorage.setItem(READ_KEY, 'true');
+    applyReadState();
+  });
+
+  accountBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = accountBtn.getAttribute('aria-expanded') === 'true';
+    setAccountOpen(!isOpen);
+  });
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as Node | null;
+    if (target && notifWrapper && !notifWrapper.contains(target)) {
+      setNotifOpen(false);
+    }
+    if (target && accountWrapper && !accountWrapper.contains(target)) {
+      setAccountOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      setNotifOpen(false);
+      setAccountOpen(false);
+    }
+  });
+
+  applyReadState();
+</script>

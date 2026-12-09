@@ -1,7 +1,6 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import { 
-  Globe, 
   Search, 
   Server, 
   ShieldCheck, 
@@ -40,26 +39,6 @@ const initialDomain = Astro.url.searchParams.get('domain') || '';
   currentPath="/whois"
 >
   <div class="space-y-6">
-    <!-- Header Banner -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-      <div class="flex items-center gap-3.5">
-        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#00BD78] text-white shadow-md shadow-[#00BD78]/25">
-          <Globe class="h-6 w-6 text-white" />
-        </div>
-        <div>
-          <div class="flex items-center gap-2.5">
-            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-              DNS & WHOIS Lookup
-            </h1>
-          </div>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Direct ANRT registry inspection and comprehensive DNS resolution.
-          </p>
-        </div>
-      </div>
-    </div>
-
-
     <!-- Search Box Card -->
     <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
       <form id="domain-search-form" class="space-y-3">
