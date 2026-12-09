@@ -205,9 +205,9 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Email Message Body *
                 </label>
-                <!-- Contextual Singular/Plural switch for Template 7 -->
+                <!-- Contextual Singular/Plural switch for Template 8 -->
                 <div id="body-gram-switch" class="hidden items-center gap-1.5">
-                  <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">7. Activation NDD :</span>
+                  <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">8. Activation NDD :</span>
                   <div class="inline-flex rounded-lg bg-slate-200/80 dark:bg-slate-700 p-0.5">
                     <button
                       type="button"
@@ -415,7 +415,22 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
                 </div>
               </button>
 
-              <!-- 7. Activation SRS (Urgent) -->
+              <!-- 7. Rectification du nom du titulaire -->
+              <button
+                type="button"
+                class="tpl-btn flex items-start gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 text-left transition-all dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-500 dark:hover:bg-slate-800 cursor-pointer shadow-2xs"
+                data-template-key="rectification_titulaire"
+              >
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600 mt-0.5">
+                  <ShieldCheck class="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">7. Rectification titulaire</span>
+                  <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Demande de correction d'erreur de saisie du nom du titulaire sur SRS.</span>
+                </div>
+              </button>
+
+              <!-- 8. Activation SRS (Urgent) -->
               <div class="rounded-2xl border border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 transition-all shadow-2xs overflow-hidden">
                 <button
                   type="button"
@@ -426,7 +441,7 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
                     <AlertTriangle class="h-4 w-4 text-slate-500 dark:text-slate-400" />
                   </div>
                   <div class="min-w-0 flex-1">
-                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">7. Activation NDD</span>
+                    <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">8. Activation NDD</span>
                     <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Vérification et activation urgente des justificatifs téléversés sur SRS.</span>
                   </div>
                 </button>
@@ -511,7 +526,11 @@ const initialEmail = Astro.url.searchParams.get('email') || '';
           body: `Bonjour,\n\nLes documents justificatifs des noms de domaine suivants ont été téléversés sur SRS.\nMerci de bien vouloir procéder à leur vérification et à leur activation :\n${domainsList}\n\nCordialement,`
         };
       }
-    }
+    },
+    rectification_titulaire: (domain, client) => ({
+      subject: `Demande de rectification du nom du titulaire – ${domain || 'xxxx.ma'}`,
+      body: `Bonjour,\n\nNous vous prions de bien vouloir procéder à la rectification du nom du titulaire du nom de domaine ${domain || 'xxxx.ma'}.\n\nLe nom a été saisi par erreur comme ${client || 'XXX XXX'} au lieu de XXX XXX.\n\nLe document justificatif a été téléversé sur SRS pour vérification.\n\nNous vous remercions par avance pour votre intervention.\n\nCordialement,`
+    })
   };
 
   const domainInput = document.getElementById('input-domain') as HTMLInputElement | null;
