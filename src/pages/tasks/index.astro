@@ -1,7 +1,7 @@
 ---
 import AppLayout from '../../layouts/AppLayout.astro';
 import { mockTasks, mockTeamMembers } from '../../data/mockData';
-import { Calendar, Check, Globe, Plus, Search, Trash2, Users, X } from '@lucide/astro';
+import { Calendar, Check, Copy, Globe, Plus, Search, Trash2, Users, X } from '@lucide/astro';
 
 const activeCount = mockTasks.filter((t) => t.status !== 'completed').length;
 const completedCount = mockTasks.filter((t) => t.status === 'completed').length;
@@ -12,11 +12,27 @@ const sortedTasks = [...mockTasks].sort((a, b) => {
   return 0;
 });
 
-const priorityStyles: Record<string, { dot: string; text: string }> = {
-  urgent: { dot: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400' },
-  high: { dot: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400' },
-  medium: { dot: 'bg-blue-500', text: 'text-slate-500 dark:text-slate-400' },
-  low: { dot: 'bg-slate-300 dark:bg-slate-600', text: 'text-slate-400' },
+const priorityStyles: Record<string, { dot: string; badge: string; label: string }> = {
+  urgent: {
+    dot: 'bg-rose-500',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
+    label: 'Urgent',
+  },
+  high: {
+    dot: 'bg-amber-500',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+    label: 'High',
+  },
+  medium: {
+    dot: 'bg-blue-500',
+    badge: 'bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+    label: 'Medium',
+  },
+  low: {
+    dot: 'bg-slate-400',
+    badge: 'bg-slate-100 text-slate-600 border-slate-200/80 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+    label: 'Low',
+  },
 };
 
 const avatarPalettes: Record<string, string> = {
@@ -35,242 +51,14 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
   subtitle="Compliance checklist and team assignments"
   currentPath="/tasks"
 >
-  <div class="mx-auto max-w-5xl space-y-6 pb-12">
-    <!-- Spacious Add Task Card -->
-    <form
-      id="quick-add-form"
-      class="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs transition-all focus-within:border-[#00BD78]/60 focus-within:shadow-md dark:border-slate-800 dark:bg-slate-900 space-y-6"
-    >
-      <!-- Card Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-        <div class="flex items-center gap-3">
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#00BD78]/15 text-[#00BD78]">
-            <Plus class="h-5 w-5" />
-          </span>
-          <div>
-            <h2 class="text-base font-extrabold text-[#203F5B] dark:text-white">Create New Task</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Assign team members, set priority, and link a domain</p>
-          </div>
-        </div>
-
-        <span
-          id="task-added-feedback"
-          class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
-        >
-          <Check class="h-3.5 w-3.5" />
-          <span>Task added</span>
-        </span>
-      </div>
-
-      <!-- Task Title Input -->
-      <div class="space-y-2">
-        <label for="quick-task-title" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-          Task Description *
-        </label>
-        <input
-          id="quick-task-title"
-          type="text"
-          required
-          placeholder="e.g. Verify CIN & RC documents for entreprise-maroc.ma..."
-          class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-sm sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:border-[#00BD78] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00BD78]/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition-all"
-        />
-      </div>
-
-      <!-- Details Row: Assigned Users (Avatars), Domain & Due Date -->
-      <div class="grid grid-cols-1 gap-5 md:grid-cols-12">
-        <!-- Assigned Users Avatar Multi-Selector -->
-        <div class="md:col-span-5 space-y-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
-          <div class="flex items-center justify-between gap-2">
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              <Users class="h-3.5 w-3.5 text-[#00BD78]" />
-              <span>Assigned Users</span>
-            </span>
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                id="assign-me-btn"
-                class="text-[11px] font-bold text-slate-500 hover:text-[#00BD78] transition-colors cursor-pointer"
-              >
-                Only me
-              </button>
-              <span class="text-slate-300 dark:text-slate-700">•</span>
-              <button
-                type="button"
-                id="assign-all-btn"
-                class="text-[11px] font-bold text-slate-500 hover:text-[#00BD78] transition-colors cursor-pointer"
-              >
-                All
-              </button>
-            </div>
-          </div>
-
-          <input type="hidden" id="quick-task-assignees" value='["Reda Grain"]' />
-
-          <div class="flex items-center gap-3 pt-1" id="quick-assignee-avatars" role="group" aria-label="Assign users">
-            {mockTeamMembers.map((member) => {
-              const isSelected = member.name === 'Reda Grain';
-              const palette = avatarPalettes[member.name] || 'bg-slate-700 text-white';
-              return (
-                <div class="relative group">
-                  <!-- Hover Name & Role Tooltip -->
-                  <div
-                    role="tooltip"
-                    class="pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-xl bg-[#203F5B] px-3 py-1.5 text-center shadow-lg opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 z-30 dark:bg-slate-800 dark:ring-1 dark:ring-slate-700"
-                  >
-                    <p class="text-xs font-bold text-white leading-tight">{member.name}</p>
-                    <p class="text-[10px] font-medium text-emerald-300 leading-tight">{member.role}</p>
-                    <span class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#203F5B] dark:border-t-slate-800"></span>
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-pressed={isSelected ? 'true' : 'false'}
-                    aria-label={`${member.name} — ${member.role}`}
-                    data-member-name={member.name}
-                    class={`quick-avatar-btn relative flex h-11 w-11 items-center justify-center rounded-full transition-all cursor-pointer focus:outline-none ${
-                      isSelected
-                        ? 'ring-2 ring-[#00BD78] ring-offset-2 ring-offset-slate-50 scale-105 dark:ring-offset-slate-900'
-                        : 'opacity-65 hover:opacity-100 hover:scale-105 ring-1 ring-slate-200 dark:ring-slate-700'
-                    }`}
-                  >
-                    {member.name === 'Reda Grain' ? (
-                      <img
-                        src="/avatar-account.svg?v=2"
-                        alt={member.name}
-                        class="h-11 w-11 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span class={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-extrabold uppercase ${palette}`}>
-                        {member.initials}
-                      </span>
-                    )}
-                    <span
-                      class={`assignee-check absolute -bottom-0.5 -right-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#00BD78] text-white ring-2 ring-white dark:ring-slate-900 transition-transform ${
-                        isSelected ? 'scale-100' : 'scale-0'
-                      }`}
-                    >
-                      <Check class="h-2.5 w-2.5 stroke-[3]" />
-                    </span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-          <p id="selected-assignee-label" class="truncate text-xs font-semibold text-[#203F5B] dark:text-emerald-400">
-            Selected: Reda Grain
-          </p>
-        </div>
-
-        <!-- Domain + Due Date -->
-        <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-slate-200/70 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
-          <!-- Optional Domain -->
-          <div class="space-y-2">
-            <label for="quick-task-domain" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Domain (Optional)
-            </label>
-            <div class="relative">
-              <Globe class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="quick-task-domain"
-                type="text"
-                placeholder="e.g. hostino.ma"
-                class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:border-[#00BD78] focus:outline-none focus:ring-2 focus:ring-[#00BD78]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              />
-            </div>
-          </div>
-
-          <!-- Due Date with Quick Shortcuts -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <label for="quick-task-due" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                Due Date
-              </label>
-              <div class="flex items-center gap-2 text-[11px] font-bold">
-                <button type="button" id="due-today-btn" class="text-slate-500 hover:text-[#00BD78] cursor-pointer">Today</button>
-                <span class="text-slate-300 dark:text-slate-700">•</span>
-                <button type="button" id="due-tomorrow-btn" class="text-slate-500 hover:text-[#00BD78] cursor-pointer">Tomorrow</button>
-              </div>
-            </div>
-            <div class="relative">
-              <Calendar class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="quick-task-due"
-                type="date"
-                value={defaultDueDate}
-                class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-900 focus:border-[#00BD78] focus:outline-none focus:ring-2 focus:ring-[#00BD78]/15 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Footer Row: Priority Pills & Form Actions -->
-      <div class="flex flex-col gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
-        <!-- Priority Pills with Color Dots -->
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Priority</span>
-          <input type="hidden" id="quick-task-priority" value="medium" />
-          <div class="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800" id="quick-priority-group">
-            {[
-              { key: 'low', label: 'Low', dot: 'bg-slate-400' },
-              { key: 'medium', label: 'Medium', dot: 'bg-blue-500' },
-              { key: 'high', label: 'High', dot: 'bg-amber-500' },
-              { key: 'urgent', label: 'Urgent', dot: 'bg-rose-500' },
-            ].map((p) => {
-              const isDefault = p.key === 'medium';
-              return (
-                <button
-                  type="button"
-                  data-priority={p.key}
-                  class={`priority-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                    isDefault
-                      ? 'bg-white text-[#203F5B] shadow-xs dark:bg-slate-900 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  <span class={`h-2 w-2 rounded-full ${p.dot}`} />
-                  <span>{p.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <!-- Clear & Submit Actions -->
-        <div class="flex items-center justify-end gap-2.5">
-          <button
-            type="button"
-            id="quick-reset-btn"
-            class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            Clear
-          </button>
-          <button
-            type="submit"
-            class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00BD78] px-6 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-[#00BD78]/20 transition-all hover:bg-[#00a86b] active:scale-[0.99] cursor-pointer"
-          >
-            <Plus class="h-4 w-4" />
-            <span>Add Task</span>
-          </button>
-        </div>
-      </div>
-    </form>
-
-    <!-- Simple Filter Tabs + Search -->
+  <div class="w-full space-y-5 pb-12">
+    <!-- Filter Tabs + Search + New Task Trigger -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="inline-flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800/80" id="task-filter-tabs">
-        <button
-          type="button"
-          data-filter="all"
-          class="filter-tab active rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-[#203F5B] shadow-2xs transition-all cursor-pointer dark:bg-slate-900 dark:text-white"
-        >
-          All <span class="ml-1 text-slate-400 font-semibold" id="tab-all-count">({mockTasks.length})</span>
-        </button>
+      <div class="inline-flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800/80 self-start" id="task-filter-tabs">
         <button
           type="button"
           data-filter="active"
-          class="filter-tab rounded-lg px-4 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer dark:text-slate-400 dark:hover:text-white"
+          class="filter-tab active rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-[#203F5B] shadow-2xs transition-all cursor-pointer dark:bg-slate-900 dark:text-white"
         >
           Active <span class="ml-1 text-amber-600 font-bold dark:text-amber-400" id="tab-active-count">({activeCount})</span>
         </button>
@@ -281,31 +69,339 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
         >
           Done <span class="ml-1 text-slate-400 font-semibold" id="tab-done-count">({completedCount})</span>
         </button>
-      </div>
-
-      <div class="relative w-full sm:w-64">
-        <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-        <input
-          id="task-search"
-          type="text"
-          placeholder="Search tasks..."
-          class="w-full rounded-xl border border-slate-200/80 bg-white py-2 pl-9 pr-8 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-        />
         <button
           type="button"
-          id="clear-search-btn"
-          aria-label="Clear search"
-          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer dark:hover:text-white"
+          data-filter="all"
+          class="filter-tab rounded-lg px-4 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer dark:text-slate-400 dark:hover:text-white"
         >
-          <X class="h-3.5 w-3.5" />
+          All <span class="ml-1 text-slate-400 font-semibold" id="tab-all-count">({mockTasks.length})</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <span
+          id="task-added-feedback"
+          class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+        >
+          <Check class="h-3.5 w-3.5" />
+          <span>Task added</span>
+        </span>
+
+        <div class="relative flex-1 sm:flex-initial sm:w-64">
+          <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            id="task-search"
+            type="text"
+            placeholder="Search tasks..."
+            class="w-full rounded-xl border border-slate-200/80 bg-white py-2 pl-9 pr-8 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#00BD78] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          />
+          <button
+            type="button"
+            id="clear-search-btn"
+            aria-label="Clear search"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer dark:hover:text-white"
+          >
+            <X class="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="open-task-modal-btn"
+          class="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-[#00BD78] px-6 py-3 text-sm font-extrabold text-white shadow-md shadow-[#00BD78]/25 transition-all hover:bg-[#00a86b] hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer shrink-0"
+        >
+          <Plus class="h-4.5 w-4.5 stroke-[2.5]" />
+          <span>New Task</span>
         </button>
       </div>
     </div>
 
-    <!-- Clean Task List -->
+    <!-- Create New Task Modal -->
+    <div
+      id="create-task-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-task-modal-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+    >
+      <form
+        id="quick-add-form"
+        class="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-6"
+      >
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#00BD78]/15 text-[#00BD78]">
+              <Plus class="h-5 w-5" />
+            </span>
+            <div>
+              <h2 id="create-task-modal-title" class="text-base font-extrabold text-[#203F5B] dark:text-white">
+                Create New Task
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Assign team members, set priority, and link a domain
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="close-task-modal-btn"
+            aria-label="Close modal"
+            class="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X class="h-4 w-4" />
+          </button>
+        </div>
+
+        <!-- Task Title Input -->
+        <div class="space-y-2">
+          <label for="quick-task-title" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+            Task Title *
+          </label>
+          <input
+            id="quick-task-title"
+            type="text"
+            required
+            placeholder="e.g. Verify CIN & RC documents for entreprise-maroc.ma..."
+            class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 text-sm sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:border-[#00BD78] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00BD78]/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition-all"
+          />
+        </div>
+
+        <!-- Optional Description Input -->
+        <div class="space-y-2">
+          <label for="quick-task-description" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+            Description (Optional)
+          </label>
+          <textarea
+            id="quick-task-description"
+            rows="3"
+            placeholder="Add extra notes, context, or compliance instructions..."
+            class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:border-[#00BD78] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00BD78]/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition-all resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Row 2: Large Domain (Optional) + Due Date Inputs -->
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <!-- Optional Domain -->
+          <div class="space-y-2">
+            <label for="quick-task-domain" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              Domain (Optional)
+            </label>
+            <div class="relative">
+              <Globe class="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+              <input
+                id="quick-task-domain"
+                type="text"
+                placeholder="e.g. hostino.ma"
+                autocomplete="off"
+                spellcheck="false"
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3.5 pl-11 pr-10 text-sm sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:border-[#00BD78] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00BD78]/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition-all"
+              />
+              <button
+                type="button"
+                id="clear-domain-btn"
+                aria-label="Clear domain"
+                class="hidden absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <X class="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <!-- Due Date -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="quick-task-due" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                Due Date
+              </label>
+              <div class="flex items-center gap-1.5 text-[11px] font-bold" id="due-shortcuts">
+                <button
+                  type="button"
+                  data-due-offset="0"
+                  class="due-shortcut-btn rounded-lg bg-[#00BD78]/15 px-2 py-0.5 text-[#00BD78] transition-colors cursor-pointer"
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  data-due-offset="1"
+                  class="due-shortcut-btn rounded-lg px-2 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-[#203F5B] dark:text-slate-400 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  Tomorrow
+                </button>
+                <button
+                  type="button"
+                  data-due-offset="3"
+                  class="due-shortcut-btn rounded-lg px-2 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-[#203F5B] dark:text-slate-400 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  +3 days
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <Calendar class="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400" />
+              <input
+                id="quick-task-due"
+                type="date"
+                value={defaultDueDate}
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3.5 pl-11 pr-4 text-sm sm:text-base font-semibold text-slate-900 focus:border-[#00BD78] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00BD78]/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white transition-all"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Assigned Users (Avatars) & Priority -->
+        <div class="grid grid-cols-1 gap-5">
+          <!-- Assigned Users Avatar Multi-Selector -->
+          <div class="space-y-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <Users class="h-3.5 w-3.5 text-[#00BD78]" />
+                <span>Assigned Users</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="assign-me-btn"
+                  class="text-[11px] font-bold text-slate-500 hover:text-[#00BD78] transition-colors cursor-pointer"
+                >
+                  Only me
+                </button>
+                <span class="text-slate-300 dark:text-slate-700">•</span>
+                <button
+                  type="button"
+                  id="assign-all-btn"
+                  class="text-[11px] font-bold text-slate-500 hover:text-[#00BD78] transition-colors cursor-pointer"
+                >
+                  All
+                </button>
+              </div>
+            </div>
+
+            <input type="hidden" id="quick-task-assignees" value='["Reda Grain"]' />
+
+            <div class="flex flex-wrap items-center gap-3 pt-1" id="quick-assignee-avatars" role="group" aria-label="Assign users">
+              {mockTeamMembers.map((member) => {
+                const isSelected = member.name === 'Reda Grain';
+                const palette = avatarPalettes[member.name] || 'bg-slate-700 text-white';
+                return (
+                  <div class="relative group">
+                    <!-- Hover Name & Role Tooltip -->
+                    <div
+                      role="tooltip"
+                      class="pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-xl bg-[#203F5B] px-3 py-1.5 text-center shadow-lg opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 z-30 dark:bg-slate-800 dark:ring-1 dark:ring-slate-700"
+                    >
+                      <p class="text-xs font-bold text-white leading-tight">{member.name}</p>
+                      <p class="text-[10px] font-medium text-emerald-300 leading-tight">{member.role}</p>
+                      <span class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#203F5B] dark:border-t-slate-800"></span>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-pressed={isSelected ? 'true' : 'false'}
+                      aria-label={`${member.name} — ${member.role}`}
+                      data-member-name={member.name}
+                      class={`quick-avatar-btn relative flex h-11 w-11 items-center justify-center rounded-full transition-all cursor-pointer focus:outline-none ${
+                        isSelected
+                          ? 'ring-2 ring-[#00BD78] ring-offset-2 ring-offset-slate-50 scale-105 dark:ring-offset-slate-900'
+                          : 'opacity-65 hover:opacity-100 hover:scale-105 ring-1 ring-slate-200 dark:ring-slate-700'
+                      }`}
+                    >
+                      {member.name === 'Reda Grain' ? (
+                        <img
+                          src="/avatar-account.svg?v=2"
+                          alt={member.name}
+                          class="h-11 w-11 rounded-full object-cover"
+                        />
+                      ) : (
+                        <span class={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-extrabold uppercase ${palette}`}>
+                          {member.initials}
+                        </span>
+                      )}
+                      <span
+                        class={`assignee-check absolute -bottom-0.5 -right-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#00BD78] text-white ring-2 ring-white dark:ring-slate-900 transition-transform ${
+                          isSelected ? 'scale-100' : 'scale-0'
+                        }`}
+                      >
+                        <Check class="h-2.5 w-2.5 stroke-[3]" />
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+
+              <span id="selected-assignee-label" class="ml-1 truncate text-xs font-semibold text-[#203F5B] dark:text-emerald-400">
+                Selected: Reda Grain
+              </span>
+            </div>
+          </div>
+
+          <!-- Priority Pills with Color Dots -->
+          <div class="space-y-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+            <span class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Priority</span>
+            <input type="hidden" id="quick-task-priority" value="medium" />
+            <div class="grid grid-cols-4 gap-1.5 rounded-xl bg-white p-1.5 border border-slate-200/80 dark:bg-slate-900 dark:border-slate-700" id="quick-priority-group">
+              {[
+                { key: 'low', label: 'Low', dot: 'bg-slate-400' },
+                { key: 'medium', label: 'Medium', dot: 'bg-blue-500' },
+                { key: 'high', label: 'High', dot: 'bg-amber-500' },
+                { key: 'urgent', label: 'Urgent', dot: 'bg-rose-500' },
+              ].map((p) => {
+                const isDefault = p.key === 'medium';
+                return (
+                  <button
+                    type="button"
+                    data-priority={p.key}
+                    class={`priority-pill inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all cursor-pointer ${
+                      isDefault
+                        ? 'bg-[#203F5B] text-white shadow-xs dark:bg-slate-700'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    <span class={`h-2 w-2 rounded-full ${p.dot}`} />
+                    <span>{p.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer Actions -->
+        <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <button
+            type="button"
+            id="quick-reset-btn"
+            class="rounded-2xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            Clear
+          </button>
+
+          <div class="flex items-center gap-2.5">
+            <button
+              type="button"
+              id="cancel-task-modal-btn"
+              class="rounded-2xl border border-slate-200 px-5 py-3 text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#00BD78] px-7 py-3 text-xs sm:text-sm font-extrabold text-white shadow-md shadow-[#00BD78]/20 transition-all hover:bg-[#00a86b] active:scale-[0.99] cursor-pointer"
+            >
+              <Plus class="h-4 w-4" />
+              <span>Add Task</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Task Cards Grid -->
     <div
       id="task-list"
-      class="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900"
+      class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
     >
       {sortedTasks.map((task) => {
         const isCompleted = task.status === 'completed';
@@ -317,50 +413,83 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
         const pStyle = priorityStyles[task.priority] || priorityStyles.medium;
         return (
           <div
-            class={`task-row group/row flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${
-              isCompleted ? 'opacity-60' : ''
+            class={`task-row group/row flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/85 bg-white p-5 shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#00BD78]/45 hover:shadow-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#00BD78]/30 dark:border-slate-800 dark:bg-slate-900 ${
+              isCompleted ? 'hidden opacity-65 bg-slate-50/60 dark:bg-slate-900/60' : ''
             }`}
+            tabindex="0"
             data-id={task.id}
             data-status={isCompleted ? 'completed' : 'active'}
-            data-text={`${task.title} ${task.domainName || ''} ${assignees.join(' ')}`.toLowerCase()}
+            data-title={task.title}
+            data-description={task.description || ''}
+            data-domain={task.domainName || ''}
+            data-due={task.dueDate || ''}
+            data-priority={task.priority}
+            data-assignees={JSON.stringify(assignees)}
+            data-text={`${task.title} ${task.description || ''} ${task.domainName || ''} ${assignees.join(' ')}`.toLowerCase()}
           >
-            <div class="flex min-w-0 flex-1 items-center gap-3.5">
-              <button
-                type="button"
-                class={`task-check-btn flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full border transition-all cursor-pointer ${
-                  isCompleted
-                    ? 'border-[#00BD78] bg-[#00BD78] text-white'
-                    : 'border-slate-300 text-transparent hover:border-[#00BD78] dark:border-slate-600'
-                }`}
-                title={isCompleted ? 'Mark as active' : 'Mark as done'}
-              >
-                <Check class="h-3 w-3 stroke-[3]" />
-              </button>
+            <!-- Top Row: Priority Badge + Check / Delete Actions -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${pStyle.badge}`}>
+                    <span class={`h-1.5 w-1.5 rounded-full ${pStyle.dot}`} />
+                    <span>{pStyle.label}</span>
+                  </span>
+                  <span class="font-mono text-[11px] font-semibold text-slate-400">{task.id}</span>
+                </div>
 
-              <div class="min-w-0 flex-1">
-                <p
-                  class={`task-title truncate text-sm font-semibold transition-all ${
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    class="task-delete-btn rounded-lg p-1.5 text-slate-400 opacity-0 transition-all hover:bg-red-500 hover:text-white group-hover/row:opacity-100 cursor-pointer"
+                    title="Delete task"
+                  >
+                    <Trash2 class="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    class={`task-check-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all cursor-pointer ${
+                      isCompleted
+                        ? 'border-[#00BD78] bg-[#00BD78] text-white'
+                        : 'border-slate-300 text-transparent hover:border-[#00BD78] dark:border-slate-600'
+                    }`}
+                    title={isCompleted ? 'Mark as active' : 'Mark as done'}
+                  >
+                    <Check class="h-3.5 w-3.5 stroke-[3]" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- Title + Description -->
+              <div class="space-y-1.5">
+                <h3
+                  class={`task-title line-clamp-2 text-sm sm:text-[15px] font-bold leading-snug transition-all ${
                     isCompleted
-                      ? 'line-through text-slate-400 dark:text-slate-500 font-normal'
-                      : 'text-[#203F5B] dark:text-slate-100'
+                      ? 'line-through text-slate-400 dark:text-slate-500 font-medium'
+                      : 'text-[#203F5B] dark:text-white'
                   }`}
                 >
                   {task.title}
-                </p>
-                <div class="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                  {task.dueDate && <span>Due {task.dueDate}</span>}
-                  {task.domainName && (
-                    <span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      <Globe class="h-2.5 w-2.5" />
-                      {task.domainName}
-                    </span>
-                  )}
-                </div>
+                </h3>
+                {task.description && (
+                  <p class="line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {task.description}
+                  </p>
+                )}
               </div>
+
+              {task.domainName && (
+                <div>
+                  <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-[#203F5B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    <Globe class="h-3 w-3 text-[#00BD78]" />
+                    <span>{task.domainName}</span>
+                  </span>
+                </div>
+              )}
             </div>
 
-            <div class="flex shrink-0 items-center gap-3.5">
-              <!-- Assigned Avatars with Name on Hover -->
+            <!-- Card Footer: Assigned Avatars (Hover Tooltip) + Due Date -->
+            <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-slate-800">
               <div class="flex items-center -space-x-1.5">
                 {assignees.map((assignee) => {
                   const member = memberLookup[assignee];
@@ -369,16 +498,16 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
                   return (
                     <div class="relative group">
                       <div class="pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#203F5B] px-2.5 py-1 text-[11px] font-bold text-white shadow-md opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 z-20 dark:bg-slate-800">
-                        {assignee}
+                        {assignee}{member?.role ? ` • ${member.role}` : ''}
                       </div>
                       {assignee === 'Reda Grain' ? (
                         <img
                           src="/avatar-account.svg?v=2"
                           alt={assignee}
-                          class="h-7 w-7 rounded-full object-cover ring-2 ring-white dark:ring-slate-900"
+                          class="h-8 w-8 rounded-full object-cover ring-2 ring-white dark:ring-slate-900"
                         />
                       ) : (
-                        <span class={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold uppercase ring-2 ring-white dark:ring-slate-900 ${palette}`}>
+                        <span class={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold uppercase ring-2 ring-white dark:ring-slate-900 ${palette}`}>
                           {initials}
                         </span>
                       )}
@@ -387,18 +516,12 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
                 })}
               </div>
 
-              <span class={`inline-flex items-center gap-1.5 text-xs font-semibold capitalize ${pStyle.text}`}>
-                <span class={`h-2 w-2 rounded-full ${pStyle.dot}`} />
-                <span class="hidden sm:inline">{task.priority}</span>
-              </span>
-
-              <button
-                type="button"
-                class="task-delete-btn rounded-lg p-1.5 text-slate-400 opacity-0 transition-all hover:bg-rose-50 hover:text-rose-500 group-hover/row:opacity-100 cursor-pointer dark:hover:bg-rose-950/40"
-                title="Delete task"
-              >
-                <Trash2 class="h-3.5 w-3.5" />
-              </button>
+              {task.dueDate && (
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-400">
+                  <Calendar class="h-3.5 w-3.5" />
+                  <span>{task.dueDate}</span>
+                </span>
+              )}
             </div>
           </div>
         );
@@ -411,6 +534,131 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
     >
       No tasks match your current filter.
     </div>
+
+    <!-- Task Detail Modal -->
+    <div
+      id="task-detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-task-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+    >
+      <div class="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-5">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="detail-priority-badge" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold">
+              <span id="detail-priority-dot" class="h-1.5 w-1.5 rounded-full" />
+              <span id="detail-priority-label">Medium</span>
+            </span>
+            <span id="detail-task-id" class="font-mono text-xs font-semibold text-slate-400"></span>
+          </div>
+
+          <button
+            type="button"
+            id="close-detail-modal-btn"
+            aria-label="Close task details"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X class="h-4 w-4" />
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <h2 id="detail-task-title" class="text-lg font-extrabold leading-snug text-[#203F5B] dark:text-white"></h2>
+          <p id="detail-task-description" class="text-sm leading-relaxed text-slate-600 dark:text-slate-300"></p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-2xl border border-slate-200/70 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <div class="space-y-1">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Domain</span>
+            <div class="flex items-center gap-2">
+              <span id="detail-task-domain" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#203F5B] dark:text-slate-200 truncate"></span>
+              <button
+                type="button"
+                id="detail-copy-domain-btn"
+                title="Copy domain"
+                aria-label="Copy domain"
+                class="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 hover:border-[#00BD78] hover:text-[#00BD78] transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 shrink-0"
+              >
+                <Copy class="h-3 w-3" />
+                <span id="detail-copy-domain-label">Copy</span>
+              </button>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Due Date</span>
+            <span id="detail-task-due" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#203F5B] dark:text-slate-200"></span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Assigned Team</span>
+          <div id="detail-assignees-list" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <button
+            type="button"
+            id="detail-delete-btn"
+            aria-label="Delete task"
+            title="Delete task"
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-transparent text-red-500 hover:bg-red-50 hover:text-red-600 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+          >
+            <Trash2 class="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            id="detail-toggle-btn"
+            class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#00BD78] px-4 text-xs font-bold text-white hover:bg-[#00a86b] transition-colors cursor-pointer"
+          >
+            <Check class="h-3.5 w-3.5 stroke-[2.5]" />
+            <span id="detail-toggle-label">Mark as Done</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div
+      id="delete-confirm-modal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-delete-heading"
+      class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+    >
+      <div class="w-full max-w-sm rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-5">
+        <div class="flex items-start gap-3.5">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
+            <Trash2 class="h-5 w-5" />
+          </span>
+          <div class="min-w-0 flex-1 space-y-1">
+            <h3 id="confirm-delete-heading" class="text-base font-extrabold text-[#203F5B] dark:text-white">
+              Delete this task?
+            </h3>
+            <p id="confirm-delete-task-title" class="line-clamp-2 text-xs font-semibold text-slate-600 dark:text-slate-300"></p>
+            <p class="text-xs text-slate-400">This action will remove the task from the list.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <button
+            type="button"
+            id="cancel-delete-btn"
+            class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            id="confirm-delete-btn"
+            class="rounded-xl bg-red-500 px-4 py-2 text-xs font-bold text-white hover:bg-red-600 transition-colors cursor-pointer"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </AppLayout>
 
@@ -422,10 +670,11 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
   const filterTabs = document.querySelectorAll<HTMLButtonElement>('#task-filter-tabs .filter-tab');
   const quickAddForm = document.getElementById('quick-add-form') as HTMLFormElement | null;
   const quickTitleInput = document.getElementById('quick-task-title') as HTMLInputElement | null;
+  const quickDescriptionInput = document.getElementById('quick-task-description') as HTMLTextAreaElement | null;
   const quickDomainInput = document.getElementById('quick-task-domain') as HTMLInputElement | null;
+  const clearDomainBtn = document.getElementById('clear-domain-btn');
   const quickDueInput = document.getElementById('quick-task-due') as HTMLInputElement | null;
-  const dueTodayBtn = document.getElementById('due-today-btn');
-  const dueTomorrowBtn = document.getElementById('due-tomorrow-btn');
+  const dueShortcutButtons = document.querySelectorAll<HTMLButtonElement>('#due-shortcuts .due-shortcut-btn');
   const quickAssigneesInput = document.getElementById('quick-task-assignees') as HTMLInputElement | null;
   const selectedAssigneeLabel = document.getElementById('selected-assignee-label');
   const quickAvatarButtons = document.querySelectorAll<HTMLButtonElement>('#quick-assignee-avatars .quick-avatar-btn');
@@ -435,19 +684,237 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
   const quickPriorityButtons = document.querySelectorAll<HTMLButtonElement>('#quick-priority-group .priority-pill');
   const quickResetBtn = document.getElementById('quick-reset-btn');
   const taskAddedFeedback = document.getElementById('task-added-feedback');
+  const taskModal = document.getElementById('create-task-modal');
+  const openTaskModalBtn = document.getElementById('open-task-modal-btn');
+  const closeTaskModalBtn = document.getElementById('close-task-modal-btn');
+  const cancelTaskModalBtn = document.getElementById('cancel-task-modal-btn');
+
+  function setTaskModalOpen(open: boolean) {
+    if (!taskModal) return;
+    taskModal.classList.toggle('hidden', !open);
+    taskModal.classList.toggle('flex', open);
+    if (open) {
+      setTimeout(() => quickTitleInput?.focus(), 20);
+    }
+  }
+
+  openTaskModalBtn?.addEventListener('click', () => setTaskModalOpen(true));
+  closeTaskModalBtn?.addEventListener('click', () => setTaskModalOpen(false));
+  cancelTaskModalBtn?.addEventListener('click', () => setTaskModalOpen(false));
+  taskModal?.addEventListener('click', (e) => {
+    if (e.target === taskModal) setTaskModalOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (deleteConfirmModal && !deleteConfirmModal.classList.contains('hidden')) {
+        setDeleteConfirmOpen(false);
+        return;
+      }
+      if (taskModal && !taskModal.classList.contains('hidden')) {
+        setTaskModalOpen(false);
+      }
+      if (detailModal && !detailModal.classList.contains('hidden')) {
+        setDetailModalOpen(false);
+      }
+    }
+  });
+
+  const detailModal = document.getElementById('task-detail-modal');
+  const closeDetailModalBtn = document.getElementById('close-detail-modal-btn');
+  const detailPriorityBadge = document.getElementById('detail-priority-badge');
+  const detailPriorityDot = document.getElementById('detail-priority-dot');
+  const detailPriorityLabel = document.getElementById('detail-priority-label');
+  const detailTaskId = document.getElementById('detail-task-id');
+  const detailTaskTitle = document.getElementById('detail-task-title');
+  const detailTaskDescription = document.getElementById('detail-task-description');
+  const detailTaskDomain = document.getElementById('detail-task-domain');
+  const detailCopyDomainBtn = document.getElementById('detail-copy-domain-btn');
+  const detailCopyDomainLabel = document.getElementById('detail-copy-domain-label');
+  const detailTaskDue = document.getElementById('detail-task-due');
+  const detailAssigneesList = document.getElementById('detail-assignees-list');
+  const detailDeleteBtn = document.getElementById('detail-delete-btn');
+  const detailToggleBtn = document.getElementById('detail-toggle-btn');
+  const detailToggleLabel = document.getElementById('detail-toggle-label');
+  let activeDetailCard: HTMLElement | null = null;
+
+  function setDetailModalOpen(open: boolean) {
+    if (!detailModal) return;
+    detailModal.classList.toggle('hidden', !open);
+    detailModal.classList.toggle('flex', open);
+    if (!open) activeDetailCard = null;
+  }
+
+  function openTaskDetail(card: HTMLElement) {
+    activeDetailCard = card;
+    const id = card.getAttribute('data-id') || '';
+    const status = card.getAttribute('data-status') || 'active';
+    const isCompleted = status === 'completed';
+    const title = card.getAttribute('data-title') || '';
+    const description = card.getAttribute('data-description') || '';
+    const domain = card.getAttribute('data-domain') || '';
+    const due = card.getAttribute('data-due') || '';
+    const priority = card.getAttribute('data-priority') || 'medium';
+    let assignees: string[] = [];
+    try {
+      assignees = JSON.parse(card.getAttribute('data-assignees') || '[]');
+    } catch {
+      assignees = ['Reda Grain'];
+    }
+
+    const pStyle = priorityMap[priority] || priorityMap.medium;
+    if (detailPriorityBadge) {
+      detailPriorityBadge.className = `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${pStyle.badge}`;
+    }
+    if (detailPriorityDot) {
+      detailPriorityDot.className = `h-1.5 w-1.5 rounded-full ${pStyle.dot}`;
+    }
+    if (detailPriorityLabel) detailPriorityLabel.textContent = pStyle.label;
+
+    if (detailTaskId) detailTaskId.textContent = id;
+    if (detailTaskTitle) detailTaskTitle.textContent = title;
+    if (detailTaskDescription) {
+      detailTaskDescription.textContent = description || 'No additional description provided.';
+      detailTaskDescription.classList.toggle('italic', !description);
+      detailTaskDescription.classList.toggle('text-slate-400', !description);
+    }
+    if (detailTaskDomain) detailTaskDomain.textContent = domain || 'None';
+    if (detailCopyDomainBtn) {
+      detailCopyDomainBtn.classList.toggle('hidden', !domain);
+      detailCopyDomainBtn.classList.toggle('inline-flex', Boolean(domain));
+      if (detailCopyDomainLabel) detailCopyDomainLabel.textContent = 'Copy';
+    }
+    if (detailTaskDue) detailTaskDue.textContent = due || 'No due date';
+
+    if (detailAssigneesList) {
+      detailAssigneesList.innerHTML = assignees
+        .map((name) => {
+          const initials = name.slice(0, 1).toLowerCase();
+          const palette = avatarPalettes[name] || 'bg-slate-700 text-white';
+          const avatar =
+            name === 'Reda Grain'
+              ? `<img src="/avatar-account.svg?v=2" alt="${esc(name)}" class="h-6 w-6 rounded-full object-cover" />`
+              : `<span class="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-extrabold uppercase ${palette}">${esc(initials)}</span>`;
+          return `<span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-3 text-xs font-semibold text-[#203F5B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">${avatar}<span>${esc(name)}</span></span>`;
+        })
+        .join('');
+    }
+
+    if (detailToggleLabel) {
+      detailToggleLabel.textContent = isCompleted ? 'Reopen Task' : 'Mark as Done';
+    }
+
+    setDetailModalOpen(true);
+  }
+
+  closeDetailModalBtn?.addEventListener('click', () => setDetailModalOpen(false));
+  detailModal?.addEventListener('click', (e) => {
+    if (e.target === detailModal) setDetailModalOpen(false);
+  });
+
+  detailCopyDomainBtn?.addEventListener('click', async () => {
+    const text = (detailTaskDomain?.textContent || '').trim();
+    if (!text || text === 'None') return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const tmp = document.createElement('textarea');
+        tmp.value = text;
+        tmp.setAttribute('readonly', '');
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      }
+      if (detailCopyDomainLabel) detailCopyDomainLabel.textContent = 'Copied!';
+      detailCopyDomainBtn.classList.add('border-[#00BD78]', 'text-[#00BD78]', 'bg-emerald-50');
+      setTimeout(() => {
+        if (detailCopyDomainLabel) detailCopyDomainLabel.textContent = 'Copy';
+        detailCopyDomainBtn.classList.remove('border-[#00BD78]', 'text-[#00BD78]', 'bg-emerald-50');
+      }, 1500);
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  });
+
+  detailToggleBtn?.addEventListener('click', () => {
+    if (!activeDetailCard) return;
+    activeDetailCard.querySelector<HTMLButtonElement>('.task-check-btn')?.click();
+    openTaskDetail(activeDetailCard);
+  });
+
+  const deleteConfirmModal = document.getElementById('delete-confirm-modal');
+  const confirmDeleteTitle = document.getElementById('confirm-delete-task-title');
+  const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+  const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+  let pendingDeleteCard: HTMLElement | null = null;
+
+  function setDeleteConfirmOpen(open: boolean) {
+    if (!deleteConfirmModal) return;
+    deleteConfirmModal.classList.toggle('hidden', !open);
+    deleteConfirmModal.classList.toggle('flex', open);
+    if (!open) pendingDeleteCard = null;
+  }
+
+  function requestTaskDelete(card: HTMLElement) {
+    pendingDeleteCard = card;
+    if (confirmDeleteTitle) {
+      confirmDeleteTitle.textContent = card.getAttribute('data-title') || 'Selected task';
+    }
+    setDeleteConfirmOpen(true);
+  }
+
+  cancelDeleteBtn?.addEventListener('click', () => setDeleteConfirmOpen(false));
+  deleteConfirmModal?.addEventListener('click', (e) => {
+    if (e.target === deleteConfirmModal) setDeleteConfirmOpen(false);
+  });
+
+  confirmDeleteBtn?.addEventListener('click', () => {
+    if (!pendingDeleteCard) return;
+    const target = pendingDeleteCard;
+    target.remove();
+    updateView();
+    if (activeDetailCard === target) {
+      setDetailModalOpen(false);
+    }
+    setDeleteConfirmOpen(false);
+  });
+
+  detailDeleteBtn?.addEventListener('click', () => {
+    if (!activeDetailCard) return;
+    requestTaskDelete(activeDetailCard);
+  });
 
   const tabAllCount = document.getElementById('tab-all-count');
   const tabActiveCount = document.getElementById('tab-active-count');
   const tabDoneCount = document.getElementById('tab-done-count');
 
-  let activeFilter = 'all';
+  let activeFilter = 'active';
   let selectedAssignees = ['Reda Grain'];
 
-  const priorityMap: Record<string, { dot: string; text: string }> = {
-    urgent: { dot: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400' },
-    high: { dot: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400' },
-    medium: { dot: 'bg-blue-500', text: 'text-slate-500 dark:text-slate-400' },
-    low: { dot: 'bg-slate-300 dark:bg-slate-600', text: 'text-slate-400' },
+  const priorityMap: Record<string, { dot: string; badge: string; label: string }> = {
+    urgent: {
+      dot: 'bg-rose-500',
+      badge: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
+      label: 'Urgent',
+    },
+    high: {
+      dot: 'bg-amber-500',
+      badge: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+      label: 'High',
+    },
+    medium: {
+      dot: 'bg-blue-500',
+      badge: 'bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+      label: 'Medium',
+    },
+    low: {
+      dot: 'bg-slate-400',
+      badge: 'bg-slate-100 text-slate-600 border-slate-200/80 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+      label: 'Low',
+    },
   };
 
   const avatarPalettes: Record<string, string> = {
@@ -518,11 +985,10 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
     if (quickPriorityInput) quickPriorityInput.value = priority;
     quickPriorityButtons.forEach((other) => {
       const isCurrent = other.getAttribute('data-priority') === priority;
-      other.classList.toggle('bg-white', isCurrent);
-      other.classList.toggle('text-[#203F5B]', isCurrent);
+      other.classList.toggle('bg-[#203F5B]', isCurrent);
+      other.classList.toggle('text-white', isCurrent);
       other.classList.toggle('shadow-xs', isCurrent);
-      other.classList.toggle('dark:bg-slate-900', isCurrent);
-      other.classList.toggle('dark:text-white', isCurrent);
+      other.classList.toggle('dark:bg-slate-700', isCurrent);
       other.classList.toggle('text-slate-500', !isCurrent);
     });
   }
@@ -539,18 +1005,45 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
     return d.toISOString().slice(0, 10);
   }
 
-  dueTodayBtn?.addEventListener('click', () => {
-    if (quickDueInput) quickDueInput.value = offsetDate(0);
+  function syncDueShortcutHighlight() {
+    const current = quickDueInput?.value || '';
+    dueShortcutButtons.forEach((btn) => {
+      const days = Number(btn.getAttribute('data-due-offset') || '0');
+      const isMatch = current === offsetDate(days);
+      btn.classList.toggle('bg-[#00BD78]/15', isMatch);
+      btn.classList.toggle('text-[#00BD78]', isMatch);
+      btn.classList.toggle('text-slate-500', !isMatch);
+    });
+  }
+
+  dueShortcutButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const days = Number(btn.getAttribute('data-due-offset') || '0');
+      if (quickDueInput) quickDueInput.value = offsetDate(days);
+      syncDueShortcutHighlight();
+    });
   });
 
-  dueTomorrowBtn?.addEventListener('click', () => {
-    if (quickDueInput) quickDueInput.value = offsetDate(1);
+  quickDueInput?.addEventListener('change', syncDueShortcutHighlight);
+
+  function syncDomainClearBtn() {
+    clearDomainBtn?.classList.toggle('hidden', !(quickDomainInput?.value.trim()));
+  }
+
+  quickDomainInput?.addEventListener('input', syncDomainClearBtn);
+  clearDomainBtn?.addEventListener('click', () => {
+    if (quickDomainInput) quickDomainInput.value = '';
+    syncDomainClearBtn();
+    quickDomainInput?.focus();
   });
 
   quickResetBtn?.addEventListener('click', () => {
     if (quickTitleInput) quickTitleInput.value = '';
+    if (quickDescriptionInput) quickDescriptionInput.value = '';
     if (quickDomainInput) quickDomainInput.value = '';
+    syncDomainClearBtn();
     if (quickDueInput) quickDueInput.value = offsetDate(0);
+    syncDueShortcutHighlight();
     selectedAssignees = ['Reda Grain'];
     syncAssigneeUI();
     setPriority('medium');
@@ -593,31 +1086,43 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
     const titleEl = row.querySelector<HTMLElement>('.task-title');
     const deleteBtn = row.querySelector<HTMLButtonElement>('.task-delete-btn');
 
-    checkBtn?.addEventListener('click', () => {
+    row.addEventListener('click', () => {
+      openTaskDetail(row);
+    });
+
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openTaskDetail(row);
+      }
+    });
+
+    checkBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
       const nextCompleted = row.getAttribute('data-status') !== 'completed';
       row.setAttribute('data-status', nextCompleted ? 'completed' : 'active');
-      row.classList.toggle('opacity-60', nextCompleted);
+      row.classList.toggle('opacity-65', nextCompleted);
 
-      checkBtn.className = `task-check-btn flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full border transition-all cursor-pointer ${
+      checkBtn.className = `task-check-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all cursor-pointer ${
         nextCompleted
           ? 'border-[#00BD78] bg-[#00BD78] text-white'
           : 'border-slate-300 text-transparent hover:border-[#00BD78] dark:border-slate-600'
       }`;
 
       if (titleEl) {
-        titleEl.className = `task-title truncate text-sm transition-all ${
+        titleEl.className = `task-title line-clamp-2 text-sm sm:text-[15px] leading-snug transition-all ${
           nextCompleted
-            ? 'line-through text-slate-400 dark:text-slate-500 font-normal'
-            : 'font-semibold text-[#203F5B] dark:text-slate-100'
+            ? 'line-through text-slate-400 dark:text-slate-500 font-medium'
+            : 'font-bold text-[#203F5B] dark:text-white'
         }`;
       }
 
       updateView();
     });
 
-    deleteBtn?.addEventListener('click', () => {
-      row.remove();
-      updateView();
+    deleteBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      requestTaskDelete(row);
     });
   }
 
@@ -655,17 +1160,26 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
     const title = (quickTitleInput?.value || '').trim();
     if (!title || !taskList) return;
 
+    const description = (quickDescriptionInput?.value || '').trim();
     const domain = (quickDomainInput?.value || '').trim();
     const assignees = selectedAssignees.length > 0 ? selectedAssignees : ['Reda Grain'];
     const priority = quickPriorityInput?.value || 'medium';
     const pStyle = priorityMap[priority] || priorityMap.medium;
     const dueDate = quickDueInput?.value || offsetDate(0);
 
+    const taskId = `TSK-${Math.floor(200 + Math.random() * 800)}`;
     const row = document.createElement('div');
-    row.className = 'task-row group/row flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40';
-    row.setAttribute('data-id', `TSK-${Date.now()}`);
+    row.className = 'task-row group/row flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/85 bg-white p-5 shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#00BD78]/45 hover:shadow-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#00BD78]/30 dark:border-slate-800 dark:bg-slate-900';
+    row.setAttribute('tabindex', '0');
+    row.setAttribute('data-id', taskId);
     row.setAttribute('data-status', 'active');
-    row.setAttribute('data-text', `${title} ${domain} ${assignees.join(' ')}`.toLowerCase());
+    row.setAttribute('data-title', title);
+    row.setAttribute('data-description', description);
+    row.setAttribute('data-domain', domain);
+    row.setAttribute('data-due', dueDate);
+    row.setAttribute('data-priority', priority);
+    row.setAttribute('data-assignees', JSON.stringify(assignees));
+    row.setAttribute('data-text', `${title} ${description} ${domain} ${assignees.join(' ')}`.toLowerCase());
 
     const avatarsHtml = assignees
       .map((name) => {
@@ -673,8 +1187,8 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
         const palette = avatarPalettes[name] || 'bg-slate-700 text-white';
         const badge =
           name === 'Reda Grain'
-            ? `<img src="/avatar-account.svg?v=2" alt="${esc(name)}" class="h-7 w-7 rounded-full object-cover ring-2 ring-white dark:ring-slate-900" />`
-            : `<span class="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold uppercase ring-2 ring-white dark:ring-slate-900 ${palette}">${esc(initials)}</span>`;
+            ? `<img src="/avatar-account.svg?v=2" alt="${esc(name)}" class="h-8 w-8 rounded-full object-cover ring-2 ring-white dark:ring-slate-900" />`
+            : `<span class="flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold uppercase ring-2 ring-white dark:ring-slate-900 ${palette}">${esc(initials)}</span>`;
         return `
           <div class="relative group">
             <div class="pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#203F5B] px-2.5 py-1 text-[11px] font-bold text-white shadow-md opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 z-20 dark:bg-slate-800">
@@ -687,39 +1201,51 @@ const defaultDueDate = new Date().toISOString().slice(0, 10);
       .join('');
 
     const domainHtml = domain
-      ? `<span class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"><svg xmlns="http://www.w3.org/2000/svg" class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>${esc(domain)}</span>`
+      ? `<div><span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-[#203F5B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"><svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-[#00BD78]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><span>${esc(domain)}</span></span></div>`
       : '';
 
     row.innerHTML = `
-      <div class="flex min-w-0 flex-1 items-center gap-3.5">
-        <button type="button" class="task-check-btn flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full border border-slate-300 text-transparent hover:border-[#00BD78] transition-all cursor-pointer dark:border-slate-600" title="Mark as done">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-        </button>
-        <div class="min-w-0 flex-1">
-          <p class="task-title truncate text-sm font-semibold text-[#203F5B] dark:text-slate-100 transition-all">${esc(title)}</p>
-          <div class="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-            <span>Due ${esc(dueDate)}</span>
-            ${domainHtml}
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${pStyle.badge}">
+              <span class="h-1.5 w-1.5 rounded-full ${pStyle.dot}"></span>
+              <span>${pStyle.label}</span>
+            </span>
+            <span class="font-mono text-[11px] font-semibold text-slate-400">${taskId}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" class="task-delete-btn rounded-lg p-1.5 text-slate-400 opacity-0 transition-all hover:bg-red-500 hover:text-white group-hover/row:opacity-100 cursor-pointer" title="Delete task">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            </button>
+            <button type="button" class="task-check-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-300 text-transparent hover:border-[#00BD78] transition-all cursor-pointer dark:border-slate-600" title="Mark as done">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
           </div>
         </div>
+        <div class="space-y-1.5">
+          <h3 class="task-title line-clamp-2 text-sm sm:text-[15px] font-bold leading-snug text-[#203F5B] dark:text-white transition-all">${esc(title)}</h3>
+          ${description ? `<p class="line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">${esc(description)}</p>` : ''}
+        </div>
+        ${domainHtml}
       </div>
-      <div class="flex shrink-0 items-center gap-3.5">
+      <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-slate-800">
         <div class="flex items-center -space-x-1.5">${avatarsHtml}</div>
-        <span class="inline-flex items-center gap-1.5 text-xs font-semibold capitalize ${pStyle.text}">
-          <span class="h-2 w-2 rounded-full ${pStyle.dot}"></span>
-          <span class="hidden sm:inline">${esc(priority)}</span>
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+          <span>${esc(dueDate)}</span>
         </span>
-        <button type="button" class="task-delete-btn rounded-lg p-1.5 text-slate-400 opacity-0 transition-all hover:bg-rose-50 hover:text-rose-500 group-hover/row:opacity-100 cursor-pointer dark:hover:bg-rose-950/40" title="Delete task">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-        </button>
       </div>
     `;
 
     taskList.prepend(row);
     wireRow(row);
     if (quickTitleInput) quickTitleInput.value = '';
+    if (quickDescriptionInput) quickDescriptionInput.value = '';
     if (quickDomainInput) quickDomainInput.value = '';
+    syncDomainClearBtn();
     updateView();
+    setTaskModalOpen(false);
 
     if (taskAddedFeedback) {
       taskAddedFeedback.classList.remove('hidden');
